@@ -1,0 +1,18 @@
+{
+  "host": "127.0.0.1",
+  "port": 8787,
+  "account": "",
+  "password": "",
+  "countryCode": "",
+  "sn": "",
+  "mock": true,
+  "apiKey": "",
+  "allowOrigin": "",
+  "minInterval": 5,
+  "tokenTtl": 604800,
+  "loginBase": "https://account.niu.com",
+  "loginPath": "/v3/api/oauth2/token",
+  "apiBase": "https://app-api.niu.com",
+  "appId": "niu_ktdrr960",
+  "userAgent": "manager/4.10.4 (android; IN2020 11);lang=zh-CN;clientIdentifier=Domestic;timezone=Asia/Shanghai;model=IN2020;deviceName=IN2020;ostype=android"
+}

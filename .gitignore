@@ -1,0 +1,7 @@
+node_modules/
+.wrangler/
+.qa/
+CREDENTIALS.md
+cloud.conf
+server/config.json
+*.log

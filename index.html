@@ -1,0 +1,2661 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0d1118">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="骑迹码表">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon.png">
+<title>骑迹码表 · GPS 骑行仪表</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{
+  --text:#f4f6fb;
+  --dim:#9aa3b5;
+  --cyan:#22d3ee;
+  --blue:#3b9dff;
+  --green:#4ade80;
+  --amber:#fbbf24;
+  --red:#ff5b5b;
+  --magenta:#ff2d78;
+  --violet:#a855f7;
+  --glass:rgba(18,22,32,.58);
+  --glassline:rgba(255,255,255,.13);
+  --digit:'Orbitron','Segoe UI',monospace;
+  --sans:'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif;
+  /* 刘海 / 灵动岛 / home 条安全区：单独成变量，方便统一叠加到各容器内边距 */
+  --sat:env(safe-area-inset-top,0px);
+  --sab:env(safe-area-inset-bottom,0px);
+  --sal:env(safe-area-inset-left,0px);
+  --sar:env(safe-area-inset-right,0px);
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+button,input,select{touch-action:manipulation;font-family:inherit}
+html,body{height:100%}
+@supports (height:100dvh){html,body{height:100dvh}}
+body{
+  background:
+    radial-gradient(900px 640px at 8% 12%, rgba(255,45,120,.34), transparent 62%),
+    radial-gradient(860px 640px at 94% 8%, rgba(34,211,238,.28), transparent 60%),
+    radial-gradient(940px 760px at 58% 108%, rgba(168,85,247,.32), transparent 62%),
+    linear-gradient(160deg,#0d1118 0%,#151b28 52%,#0a0c13 100%);
+  color:var(--text);
+  font-family:var(--sans);
+  overflow:hidden;
+  display:flex;flex-direction:column;
+  position:relative;
+}
+body::before{
+  content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:
+    repeating-linear-gradient(115deg, rgba(255,255,255,.05) 0 2px, transparent 2px 28px),
+    repeating-linear-gradient(25deg, rgba(255,255,255,.025) 0 1px, transparent 1px 40px);
+}
+.topbar,.stage,#bar,#toast{position:relative;z-index:1}
+
+.card{
+  background:var(--glass);border:1px solid var(--glassline);border-radius:20px;
+  backdrop-filter:blur(18px) saturate(1.25);
+  box-shadow:0 14px 34px rgba(0,0,0,.38), inset 0 1px 0 rgba(255,255,255,.09);
+}
+
+/* ---------- 顶栏：左侧按钮组 / 居中时间 / 右侧状态图标 ---------- */
+.topbar{flex:0 0 auto;display:grid;grid-template-columns:1fr auto 1fr;grid-template-areas:'left clock sigs';align-items:center;gap:14px;padding:calc(14px + var(--sat)) calc(20px + var(--sar)) 10px calc(20px + var(--sal))}
+.tblock{grid-area:clock;display:flex;flex-direction:column;align-items:center;line-height:1.05;justify-self:center;text-align:center}
+.clock{font-family:var(--digit);font-weight:900;font-style:italic;font-size:34px;letter-spacing:1px;text-shadow:0 2px 14px rgba(0,0,0,.5)}
+.date{font-size:13px;color:#dfe5f2;margin-top:4px;letter-spacing:1px;text-shadow:0 1px 8px rgba(0,0,0,.5)}
+.tleft{grid-area:left;display:flex;align-items:center;gap:10px;justify-self:start;min-width:0}
+.sigs{grid-area:sigs;display:flex;align-items:center;justify-content:flex-end;gap:8px;justify-self:end;min-width:0}
+/* iOS 风格：整组收进一个毛玻璃胶囊，图标本身不再各自带底框 */
+.siggrp{
+  display:inline-flex;align-items:center;gap:10px;height:38px;padding:0 13px 0 6px;border-radius:19px;flex:0 0 auto;
+  background:rgba(28,28,30,.6);backdrop-filter:blur(22px) saturate(1.8);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.13),0 8px 22px rgba(0,0,0,.34);
+}
+.siggrp[hidden]{display:none}
+.siggrp em{
+  display:inline-flex;align-items:center;justify-content:center;padding:6px 7px;border-radius:11px;flex:0 0 auto;
+  color:#fff;background:rgba(255,255,255,.16);
+}
+.siggrp em svg{width:18px;height:18px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.siggrp.veh em{color:#ff7aa8;background:rgba(255,45,120,.24)}
+.siggrp.dev em{color:#6ee7ff;background:rgba(34,211,238,.2)}
+.sig{display:inline-flex;align-items:center;gap:4px;flex:0 0 auto;color:rgba(235,235,245,.62);transition:color .25s,opacity .25s}
+.sig[hidden]{display:none}
+.sig svg{width:21px;height:21px;flex:0 0 auto;fill:currentColor}
+.sig svg.ln,.sig svg .ln{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.sig.ok{color:var(--green)}
+.sig.warn{color:var(--amber)}
+.sig.bad{color:var(--red)}
+.sig.off{color:rgba(235,235,245,.26)}
+.sig.blink{animation:sigblink 1s ease-in-out infinite alternate}
+@keyframes sigblink{from{opacity:1}to{opacity:.28}}
+.rothint{display:none;font-size:12px;color:var(--amber);border:1px solid rgba(251,191,36,.4);background:rgba(251,191,36,.12);padding:5px 11px;border-radius:20px;margin-top:8px}
+.hbtn{
+  display:flex;align-items:center;gap:8px;padding:10px 16px;border-radius:999px;cursor:pointer;white-space:nowrap;flex:0 0 auto;
+  background:rgba(28,28,30,.6);border:1px solid rgba(255,255,255,.1);color:var(--text);font-size:15px;
+  backdrop-filter:blur(22px) saturate(1.8);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 6px 18px rgba(0,0,0,.3);
+  transition:border-color .2s, box-shadow .2s, background .2s;
+}
+.hbtn:hover{border-color:var(--blue);box-shadow:0 0 12px rgba(59,157,255,.4)}
+.hbtn:active{transform:scale(.94)}
+.hbtn[hidden]{display:none}
+.hbtn.on{border-color:rgba(74,222,128,.55);color:var(--green);background:rgba(74,222,128,.14)}
+.hbtn svg{width:21px;height:21px;fill:currentColor;flex:0 0 auto}
+.hbtn svg.ln{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+
+/* 顶栏左侧：车辆状态小图标，亮=开 / 暗=关 */
+.vstat{display:flex;align-items:center;gap:4px;flex:0 1 auto;min-width:0;padding:4px 8px;border-radius:14px;background:rgba(18,22,32,.45);border:1px solid var(--glassline)}
+.vstat[hidden]{display:none}
+.vs{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;flex:0 0 auto;color:#59627a;transition:color .25s}
+.vs[hidden]{display:none}
+.vs svg{width:19px;height:19px;fill:currentColor}
+.vs svg.ln{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.vs[data-on="1"]{color:#eaf0ff}
+.vs.warn[data-on="1"]{color:var(--amber)}
+.vs.blink{animation:sigblink 1s ease-in-out infinite alternate}
+
+/* 顶栏中间：页码指示（点按切换第 1 / 2 页） */
+.pagedots{display:flex;gap:2px;justify-content:center;margin-top:3px}
+.pagedots button{width:26px;height:14px;border:0;background:none;padding:0;cursor:pointer;position:relative}
+.pagedots button::before{content:'';position:absolute;left:4px;right:4px;top:5px;height:4px;border-radius:2px;background:rgba(255,255,255,.28);transition:background .2s}
+.pagedots button.sel::before{background:var(--blue)}
+
+/* ---------- 第二页：车辆信息 ---------- */
+.stage[hidden]{display:none}
+.stage.page2{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:max-content;gap:12px;overflow:auto;padding-bottom:calc(64px + var(--barh,0px) + var(--sab))}
+.p2card{display:flex;flex-direction:column;gap:6px;padding:10px 12px;min-height:0;min-width:0}
+.p2card[hidden]{display:none}
+.p2head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex:0 0 auto}
+.p2head b{font-size:13px;letter-spacing:1px;white-space:nowrap}
+.p2head small{font-size:10px;color:#9aa4b8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.p2body{flex:0 0 auto;font-size:12px;line-height:1.5}
+.p2body .empty{color:#7c869b}
+/* 第二页顶部：壁纸 / 控制 按钮行，壁纸面板挂在这张卡下面 */
+.p2tools{grid-column:1/-1;position:relative}
+.p2toolrow{display:flex;flex-wrap:wrap;gap:10px}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;margin:0}
+.kv dt{color:#9aa4b8;white-space:nowrap}
+.kv dd{margin:0;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vehlist{display:flex;flex-direction:column;gap:5px}
+.vehbtn{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;border-radius:12px;border:1px solid var(--glassline);background:rgba(18,22,32,.5);color:var(--text);font-size:12px;cursor:pointer;text-align:left;width:100%}
+.vehbtn span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vehbtn small{color:#9aa4b8;font-size:10px;white-space:nowrap;flex:0 0 auto}
+.vehbtn.sel{border-color:var(--blue);box-shadow:0 0 10px rgba(59,157,255,.35)}
+.vehbtn:disabled{opacity:.55;cursor:default}
+.triprow{display:grid;grid-template-columns:minmax(0,1.4fr) .8fr .8fr .8fr;gap:6px;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.07);font-size:11px}
+.triprow.head{color:#9aa4b8;font-size:10px;border-bottom-color:rgba(255,255,255,.16)}
+.triprow span{text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.triprow span:first-child{text-align:left}
+.triprow.live span:first-child{color:var(--green)}
+.flagrow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:3px 0;border-bottom:1px solid rgba(255,255,255,.06)}
+.flagrow i{font-style:normal;color:#59627a}
+.flagrow.on i{color:var(--green)}
+
+/* ---------- 主舞台 ---------- */
+.stage{
+  flex:1;min-height:0;display:grid;
+  grid-template-columns:minmax(0,.9fr) minmax(0,1.4fr) minmax(0,1fr);
+  gap:16px;padding:4px calc(20px + var(--sar)) 14px calc(20px + var(--sal));
+  touch-action:manipulation;
+}
+.col{display:flex;flex-direction:column;gap:14px;min-height:0;min-width:0}
+.col-left{justify-content:center}
+.col-center{align-items:center;justify-content:center;padding-bottom:calc(72px + var(--sab))}
+.col-right{justify-content:center}
+
+/* 行程卡 */
+.tripcard{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px}
+.tcell{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.10);border-radius:15px;padding:9px 12px}
+.tcell .lab{font-size:11px;color:var(--dim);letter-spacing:1px}
+.tcell .val{font-family:var(--digit);font-weight:900;font-style:italic;font-size:22px;line-height:1.2;margin-top:2px;white-space:nowrap}
+.tcell .val small{font-size:11px;font-weight:700;color:#c9d2e3;margin-left:4px;font-style:normal}
+.tcell .val.cy{color:var(--cyan)}
+.tcell .val.mg{color:var(--magenta)}
+.tcell .val.sm{font-family:var(--sans);font-size:14px;font-style:normal;font-weight:700;letter-spacing:0;line-height:1.35;white-space:normal}
+.tcell .val.sm small{display:block;margin-left:0;margin-top:1px;font-weight:400;color:var(--dim);font-size:10px;letter-spacing:0}
+.cloudcard[hidden]{display:none}
+
+/* 车速 */
+.speedwrap{text-align:center;line-height:1}
+.speednum{
+  font-family:var(--digit);font-weight:900;font-style:italic;
+  font-size:clamp(72px,min(17vw,38vh),240px);
+  color:#fff;text-shadow:0 4px 30px rgba(0,0,0,.55),0 0 60px rgba(255,255,255,.18);
+  font-variant-numeric:tabular-nums;letter-spacing:-2px;
+}
+.speedunit{font-family:var(--digit);font-weight:700;font-style:italic;font-size:clamp(16px,2.2vw,28px);color:#e6ecf7;margin-top:6px;letter-spacing:3px;text-shadow:0 2px 12px rgba(0,0,0,.5)}
+.mode{
+  display:inline-flex;align-items:center;gap:8px;margin-top:14px;padding:7px 18px;border-radius:20px;
+  font-size:15px;font-weight:700;letter-spacing:3px;border:1px solid;backdrop-filter:blur(10px);
+  transition:color .25s, background .25s, border-color .25s;
+}
+.mode .mdot{width:9px;height:9px;border-radius:50%;background:currentColor;box-shadow:0 0 10px currentColor}
+.mode.eco{color:var(--green);background:rgba(74,222,128,.14);border-color:rgba(74,222,128,.5)}
+.mode.sport{color:var(--amber);background:rgba(251,191,36,.14);border-color:rgba(251,191,36,.5)}
+.mode.over{color:var(--red);background:rgba(255,91,91,.16);border-color:rgba(255,91,91,.55)}
+
+/* 屏幕边框炫光（Siri 风格跑马灯）：彩色光带绕屏流动，主色仍跟车速档位（经济绿 / 运动橙 / 超车红） */
+@property --ea{syntax:'<angle>';inherits:false;initial-value:0deg}
+body{--ec:#4ade80;--ecr:74,222,128;--e1:#4ade80;--e2:#22d3ee;--e3:#a3e635}
+body[data-mode=sport]{--ec:#fbbf24;--ecr:251,191,36;--e1:#fbbf24;--e2:#fb923c;--e3:#f472b6}
+body[data-mode=over]{--ec:#ff5b5b;--ecr:255,91,91;--e1:#ff5b5b;--e2:#f43f5e;--e3:#c026d3}
+#edge{
+  position:fixed;inset:0;z-index:900;pointer-events:none;
+  box-shadow:inset 0 0 90px 6px rgba(var(--ecr),.2);
+  transition:box-shadow .45s,opacity .35s;
+}
+body.noglow #edge{opacity:0}
+#edge i{position:absolute;inset:0;display:block}
+/* 柔光层：模糊必须挂在父级——filter 在 mask 之前生效，挂在自己身上只会模糊整片渐变再被切成硬边 */
+#edge .soft{filter:blur(13px)}
+#edge b{
+  position:absolute;inset:0;display:block;--ea:0deg;
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;mask-composite:exclude;
+  animation:edgespin 8s linear infinite;
+}
+#edge .soft b{
+  padding:16px;
+  background:conic-gradient(from var(--ea),
+    var(--e1) 0deg,var(--e2) 60deg,var(--e3) 120deg,var(--e1) 180deg,var(--e2) 240deg,var(--e3) 300deg,var(--e1) 360deg);
+}
+#edge .core b{
+  padding:4px;
+  animation-duration:5s;
+  background:conic-gradient(from var(--ea),
+    rgba(255,255,255,.95) 0deg,var(--e1) 40deg,var(--e2) 110deg,var(--e3) 180deg,var(--e1) 250deg,var(--e2) 320deg,rgba(255,255,255,.95) 360deg);
+}
+@keyframes edgespin{to{--ea:360deg}}
+/* 版本号：左下角常驻，方便确认手机上看到的是哪一版 */
+#verTag{
+  position:fixed;left:calc(6px + var(--sal));bottom:calc(3px + var(--sab));z-index:900;pointer-events:none;
+  font-family:var(--digit);font-size:10px;line-height:1;letter-spacing:.5px;color:rgba(255,255,255,.34);
+}
+/* 车辆电池 */
+.batcard{padding:10px 12px}
+.bathead{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.bathead .lab{font-size:11px;color:var(--dim);letter-spacing:1px}
+.batval{font-family:var(--digit);font-weight:900;font-style:italic;font-size:24px;line-height:1;color:var(--cyan)}
+.batval small{font-family:var(--sans);font-size:11px;font-weight:700;font-style:normal;color:#c9d2e3;margin-left:3px}
+.batbar{height:9px;border-radius:5px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);margin-top:7px;overflow:hidden}
+.batbar i{display:block;height:100%;width:0;border-radius:4px;background:linear-gradient(90deg,var(--green),var(--cyan));transition:width .4s}
+.batbar.low i{background:linear-gradient(90deg,var(--red),var(--amber))}
+.batsub{font-size:10px;color:var(--dim);margin-top:6px;letter-spacing:.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* 底部导航（跳转第三方程序） */
+.dock{
+  position:fixed;left:50%;bottom:calc(8px + var(--barh,0px) + var(--sab));transform:translateX(-50%);z-index:1200;
+  display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:26px;
+  background:rgba(14,17,26,.62);border:1px solid var(--glassline);backdrop-filter:blur(14px);
+  box-shadow:0 10px 26px rgba(0,0,0,.45);max-width:calc(100vw - 24px);overflow-x:auto;scrollbar-width:none;
+  transition:bottom .2s;
+}
+.dock::-webkit-scrollbar{display:none}
+.dockapp{
+  flex:0 0 auto;width:54px;height:50px;border-radius:16px;cursor:pointer;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:2px;padding:0;
+  background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);color:var(--text);
+  transition:transform .12s,border-color .2s,background .2s;
+}
+.dockapp:hover{border-color:var(--blue);background:rgba(59,157,255,.16)}
+.dockapp:active{transform:scale(.94)}
+.dockapp svg{width:22px;height:22px;fill:currentColor;flex:0 0 auto}
+.dockapp span{font-size:9px;color:#c9d2e3;letter-spacing:.5px;line-height:1.1;white-space:nowrap;max-width:48px;overflow:hidden;text-overflow:ellipsis}
+.dockapp.empty{opacity:.55}
+#dockEdit{flex:1 0 100%;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;min-width:0}
+#dockEdit select{flex:0 0 auto;width:86px}
+input.dockname{flex:0 0 auto;width:74px;min-width:0}
+input.docktarget{flex:0 0 auto;width:150px;min-width:0}
+/* 底部导航与地图引擎标签暂时隐藏（恢复时删掉这一条） */
+.dock,#dockEdit,#engChip{display:none}
+
+/* 天气 */
+.wx{
+  display:inline-flex;align-items:center;gap:8px;margin-top:10px;padding:6px 14px;border-radius:20px;cursor:pointer;
+  background:rgba(18,22,32,.5);border:1px solid var(--glassline);backdrop-filter:blur(10px);
+  font-size:13px;color:#dfe5f2;letter-spacing:1px;white-space:nowrap;transition:border-color .2s;
+}
+.wx:hover{border-color:var(--blue)}
+.wx svg{width:20px;height:20px;flex:0 0 auto;color:var(--amber)}
+.wx b{font-family:var(--digit);font-weight:900;font-style:italic;font-size:17px;color:#fff;letter-spacing:0}
+.wx small{font-size:11px;color:var(--dim);letter-spacing:0}
+.wx.off{opacity:.6}
+.wx.off svg{color:var(--dim)}
+
+/* 迷你地图（与导航融合） */
+.mapcard{position:relative;flex:0 0 auto;height:clamp(220px,44vh,360px);display:flex;flex-direction:column;overflow:hidden;cursor:pointer;transition:border-color .2s, box-shadow .2s}
+.mapcard:hover{border-color:var(--blue);box-shadow:0 0 20px rgba(59,157,255,.4)}
+.mapbody{position:relative;flex:1 1 auto;min-height:0;overflow:hidden}
+#map,.fallbackmap{position:absolute;inset:0;background:#121620}
+#map{z-index:1}
+.leaflet-container{background:#121620;font-family:var(--sans);cursor:pointer}
+.leaflet-tile{filter:invert(1) hue-rotate(180deg) brightness(.84) contrast(.92) saturate(.65)}
+#map.light .leaflet-tile{filter:none}
+#map.light{background:#e8e4dc}
+.leaflet-control-attribution{background:rgba(11,13,20,.65)!important;color:#7b8698!important;font-size:8px!important}
+.leaflet-control-attribution a{color:#93a0b5!important}
+#map.light .leaflet-control-attribution{background:rgba(255,255,255,.7)!important;color:#777!important}
+.bikeicon{filter:drop-shadow(0 0 8px rgba(34,211,238,.9))}
+.vehicon{filter:drop-shadow(0 0 8px rgba(255,45,120,.9))}
+.mchip{
+  position:absolute;z-index:500;pointer-events:none;font-size:10px;font-weight:700;letter-spacing:1px;
+  color:#e6ecf7;background:rgba(12,16,24,.72);border:1px solid rgba(255,255,255,.16);
+  padding:4px 10px;border-radius:20px;backdrop-filter:blur(8px);white-space:nowrap;
+}
+.mchip.tl{left:10px;top:10px;display:flex;align-items:center;gap:6px}
+.mchip.bl{left:10px;bottom:10px;color:var(--dim)}
+.livedot{width:7px;height:7px;border-radius:50%;background:var(--cyan);box-shadow:0 0 8px var(--cyan);animation:pulse 1.6s infinite}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(.75)}}
+
+/* ---------- 壁纸 ---------- */
+html[data-wall=aurora] body{background:
+  radial-gradient(900px 640px at 12% 10%, rgba(16,185,129,.38), transparent 62%),
+  radial-gradient(820px 620px at 92% 14%, rgba(34,211,238,.34), transparent 60%),
+  radial-gradient(940px 760px at 50% 110%, rgba(59,130,246,.34), transparent 62%),
+  linear-gradient(160deg,#071318 0%,#0b1f24 52%,#060d12 100%)}
+html[data-wall=sunset] body{background:
+  radial-gradient(900px 640px at 10% 90%, rgba(251,146,60,.42), transparent 62%),
+  radial-gradient(820px 620px at 92% 10%, rgba(244,63,94,.36), transparent 60%),
+  radial-gradient(940px 760px at 60% 100%, rgba(168,85,247,.30), transparent 62%),
+  linear-gradient(160deg,#1a0f14 0%,#2a1418 52%,#120a0f 100%)}
+html[data-wall=ocean] body{background:
+  radial-gradient(900px 640px at 10% 10%, rgba(56,189,248,.34), transparent 62%),
+  radial-gradient(820px 620px at 92% 20%, rgba(37,99,235,.36), transparent 60%),
+  radial-gradient(940px 760px at 50% 108%, rgba(20,184,166,.28), transparent 62%),
+  linear-gradient(160deg,#06101f 0%,#0a1a33 52%,#040a16 100%)}
+html[data-wall=carbon] body{background:
+  radial-gradient(900px 640px at 15% 15%, rgba(148,163,184,.16), transparent 62%),
+  radial-gradient(820px 620px at 90% 12%, rgba(71,85,105,.28), transparent 60%),
+  radial-gradient(940px 760px at 50% 108%, rgba(100,116,139,.18), transparent 62%),
+  linear-gradient(160deg,#0b0c0f 0%,#16181d 52%,#08090b 100%)}
+html[data-wall=dusk] body{background:
+  radial-gradient(900px 640px at 85% 12%, rgba(129,140,248,.38), transparent 62%),
+  radial-gradient(820px 620px at 10% 20%, rgba(236,72,153,.28), transparent 60%),
+  radial-gradient(940px 760px at 50% 108%, rgba(59,130,246,.28), transparent 62%),
+  linear-gradient(160deg,#0d0d1c 0%,#191733 52%,#090a14 100%)}
+html[data-wall=custom] body{background:
+  linear-gradient(rgba(8,10,16,.38),rgba(8,10,16,.38)),var(--wallimg) center/cover no-repeat}
+
+.wallpanel{position:absolute;left:12px;top:calc(100% + 6px);z-index:1600;width:244px;padding:12px;display:none}
+.wallpanel.open{display:block}
+.wptitle{font-size:11px;color:var(--dim);letter-spacing:2px;margin-bottom:9px}
+.wpgrid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.wpsw{width:100%;aspect-ratio:1;border-radius:11px;border:2px solid rgba(255,255,255,.18);cursor:pointer;padding:0;transition:transform .12s, border-color .15s}
+.wpsw:hover{transform:scale(1.06)}
+.wpsw.sel{border-color:#fff;box-shadow:0 0 0 2px rgba(59,157,255,.65)}
+.wpsw[data-w=neon]{background:linear-gradient(135deg,#ff2d78,#a855f7)}
+.wpsw[data-w=aurora]{background:linear-gradient(135deg,#10b981,#22d3ee)}
+.wpsw[data-w=sunset]{background:linear-gradient(135deg,#fb923c,#f43f5e)}
+.wpsw[data-w=ocean]{background:linear-gradient(135deg,#38bdf8,#2563eb)}
+.wpsw[data-w=carbon]{background:linear-gradient(135deg,#64748b,#0f172a)}
+.wpsw[data-w=dusk]{background:linear-gradient(135deg,#818cf8,#ec4899)}
+.wprow{display:flex;gap:8px;margin-top:11px}
+.wprow .bigbtn{flex:1}
+
+/* ---------- 控制条 ---------- */
+#bar{
+  flex:0 0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;
+  padding:9px calc(18px + var(--sar)) calc(11px + var(--sab)) calc(18px + var(--sal));border-top:1px solid rgba(255,255,255,.09);
+  background:linear-gradient(180deg,rgba(14,17,26,.58),rgba(10,12,19,.76));
+  backdrop-filter:blur(14px);
+}
+body.hidebar #bar{display:none}
+.grp{display:flex;align-items:center;gap:7px;min-width:0}
+.grp.grow{flex:1 1 180px;min-width:min-content}
+.glal,.glab{font-size:11px;color:var(--dim);letter-spacing:1px;white-space:nowrap}
+.seg{display:flex;gap:3px}
+.seg button{
+  padding:6px 8px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.06);
+  color:var(--dim);font-size:12px;cursor:pointer;transition:all .15s;white-space:nowrap;
+}
+.seg button:hover{border-color:var(--blue);color:var(--text)}
+.seg button.sel{background:linear-gradient(135deg,rgba(59,157,255,.4),rgba(34,211,238,.26));border-color:var(--blue);color:#fff;box-shadow:0 0 10px rgba(59,157,255,.35)}
+.seg button.sel[data-src=gps]{border-color:var(--green);background:rgba(74,222,128,.2);box-shadow:0 0 10px rgba(74,222,128,.3)}
+select{
+  background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.13);color:var(--text);
+  border-radius:10px;padding:6px 8px;font-size:12px;cursor:pointer;outline:none;max-width:132px;
+}
+select:hover{border-color:var(--violet)}
+select option{background:#1a2030;color:var(--text)}
+input[type=text]{
+  background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.13);color:var(--text);
+  border-radius:10px;padding:6px 8px;font-size:12px;outline:none;flex:1;min-width:90px;
+}
+input[type=text]:focus{border-color:var(--blue)}
+input[type=range]{-webkit-appearance:none;appearance:none;flex:1;min-width:80px;height:20px;background:transparent;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:3px;background:linear-gradient(90deg,var(--blue),var(--cyan))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:#fff;border:3px solid var(--blue);margin-top:-6.5px;box-shadow:0 0 10px rgba(59,157,255,.8)}
+input[type=range]::-moz-range-track{height:5px;border-radius:3px;background:linear-gradient(90deg,var(--blue),var(--cyan))}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#fff;border:3px solid var(--blue)}
+output{font-family:var(--digit);font-weight:700;color:var(--cyan);font-size:12px;min-width:48px;text-align:right;white-space:nowrap}
+.bigbtn{
+  padding:7px 11px;border-radius:10px;border:1px solid rgba(255,255,255,.13);cursor:pointer;
+  font-size:12px;font-weight:700;color:var(--text);background:rgba(255,255,255,.07);transition:all .12s;white-space:nowrap;
+}
+.bigbtn:hover{border-color:var(--blue)}
+.bigbtn:active{transform:scale(.96)}
+#resetBtn{background:linear-gradient(135deg,rgba(168,85,247,.28),rgba(255,45,120,.18));border-color:var(--violet);color:#f0d9ff}
+
+#toast{
+  position:fixed;left:50%;bottom:calc(96px + var(--sab));transform:translateX(-50%) translateY(20px);z-index:2000;
+  background:rgba(16,20,30,.92);border:1px solid var(--blue);color:var(--text);
+  padding:10px 22px;border-radius:14px;font-size:13px;opacity:0;pointer-events:none;
+  transition:opacity .25s, transform .25s;box-shadow:0 0 24px rgba(59,157,255,.35);backdrop-filter:blur(10px);
+}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#toast.warn{border-color:var(--amber);box-shadow:0 0 24px rgba(251,191,36,.35)}
+#toast.err{border-color:var(--red);box-shadow:0 0 24px rgba(255,91,91,.4)}
+
+/* 竖屏排版；旋转模式（.rot90/.rot270）下视口仍是竖屏但盒子是横的，所以这里要排除掉 */
+@media (orientation:portrait),(max-width:620px){
+  html:not(.rot90):not(.rot270) body{overflow:auto}
+  html:not(.rot90):not(.rot270) .stage{flex:0 0 auto;grid-template-columns:1fr;gap:12px;padding:4px calc(16px + var(--sar)) calc(74px + var(--sab)) calc(16px + var(--sal))}
+  html:not(.rot90):not(.rot270) .stage.page2{grid-template-columns:minmax(0,1fr);grid-auto-rows:auto;overflow:visible;padding-bottom:calc(74px + var(--sab))}
+  html:not(.rot90):not(.rot270) .p2body{overflow:visible}
+  html:not(.rot90):not(.rot270) .col-center{order:-1;padding:10px 0}
+  html:not(.rot90):not(.rot270) .mapcard{min-height:300px;flex:0 0 300px;height:300px}
+  /* 竖屏顶栏压成两行：第 1 行 时间+日期 / 车辆状态图标 / 页码指示；第 2 行 信号胶囊。
+     .tleft 和 .tblock 用 display:contents 拆开，让状态图标能单独落到第 1 行 */
+  html:not(.rot90):not(.rot270) .topbar{grid-template-columns:auto auto minmax(0,1fr) auto auto;grid-template-areas:'clock date tstat dots dots' 'sigs sigs sigs sigs sigs';column-gap:8px;row-gap:8px;padding:calc(10px + var(--sat)) calc(14px + var(--sar)) 8px calc(14px + var(--sal))}
+  html:not(.rot90):not(.rot270) .tleft,html:not(.rot90):not(.rot270) .tblock{display:contents}
+  html:not(.rot90):not(.rot270) .clock{grid-area:clock;font-size:24px;align-self:center}
+  html:not(.rot90):not(.rot270) .date{grid-area:date;font-size:12px;margin-top:0;letter-spacing:0;line-height:1.05;align-self:center;white-space:nowrap}
+  html:not(.rot90):not(.rot270) .date .dy{display:none}
+  html:not(.rot90):not(.rot270) .pagedots{grid-area:dots;margin:0;justify-self:end}
+  html:not(.rot90):not(.rot270) .rothint{display:none}
+  html:not(.rot90):not(.rot270) .vstat{grid-area:tstat;justify-self:end;padding:3px 5px;gap:2px;border-radius:12px}
+  html:not(.rot90):not(.rot270) .vs{width:19px;height:19px}
+  html:not(.rot90):not(.rot270) .vs svg{width:17px;height:17px}
+  html:not(.rot90):not(.rot270) .sigs{grid-area:sigs;flex-wrap:wrap;gap:5px;justify-content:flex-end;justify-self:end}
+  /* 车/机标签改成胶囊左侧的色块，省掉一组内边距，窄屏也能一行放下两个胶囊 */
+  html:not(.rot90):not(.rot270) .siggrp{height:32px;gap:5px;padding:0 6px 0 0;border-radius:16px}
+  html:not(.rot90):not(.rot270) .siggrp em{padding:0 7px;height:100%;border-radius:16px 0 0 16px}
+  html:not(.rot90):not(.rot270) .siggrp em svg{width:17px;height:17px}
+  html:not(.rot90):not(.rot270) .sig{gap:3px}
+  html:not(.rot90):not(.rot270) .sig svg{width:19px;height:19px}
+  html:not(.rot90):not(.rot270) #toast{bottom:calc(40px + var(--sab))}
+  /* 竖屏下控制条在页面流里、很高：导航栏固定在屏幕底部不动，控制条自己给底部留出导航栏的位置 */
+  html:not(.rot90):not(.rot270) .dock{bottom:calc(8px + var(--sab))}
+  html:not(.rot90):not(.rot270) #bar{padding-bottom:calc(var(--dockh,56px) + 18px + var(--sab))}
+  /* 窄屏：云端那一行放不下时换行，避免整页出现横向滚动 */
+  html:not(.rot90):not(.rot270) .grp.grow{flex:1 1 100%;min-width:0;flex-wrap:wrap}
+  html:not(.rot90):not(.rot270) .grp.grow input[type=text]{flex:1 1 130px;min-width:0}
+  html:not(.rot90):not(.rot270) #bar{padding-left:calc(14px + var(--sal));padding-right:calc(14px + var(--sar))}
+}
+@media (orientation:landscape) and (max-height:480px){
+  .topbar{padding:calc(8px + var(--sat)) calc(12px + var(--sar)) 6px calc(12px + var(--sal));gap:8px}
+  .clock{font-size:22px}
+  .date{font-size:11px;margin-top:2px}
+  .date .dy{display:none}
+  .vstat{padding:3px 6px;gap:2px;border-radius:12px}
+  .vs{width:19px;height:19px}
+  .vs svg{width:17px;height:17px}
+  .pagedots{margin-top:1px}
+  .sigs{gap:6px}
+  .siggrp{height:32px;gap:8px;padding:0 8px 0 4px;border-radius:16px}
+  .siggrp em{padding:5px 4px;border-radius:9px}
+  .siggrp em svg{width:16px;height:16px}
+  .sig{gap:3px}
+  .sig svg{width:18px;height:18px}
+  .p2tools .hbtn{padding:5px 10px;font-size:11px;gap:5px}
+  .p2tools .hbtn svg{width:16px;height:16px}
+  .stage{padding:2px calc(14px + var(--sar)) calc(8px + var(--sab)) calc(14px + var(--sal));gap:10px}
+  .col{gap:6px}
+  .tripcard{padding:8px;gap:6px;border-radius:16px}
+  .tcell{padding:5px 8px;border-radius:12px}
+  .tcell .lab{font-size:10px}
+  .tcell .val{font-size:16px}
+  .tcell .val small{font-size:9px}
+  .tcell .val.sm{font-size:11px}
+  .tcell .val.sm small{font-size:9px}
+  .speednum{font-size:clamp(72px,min(19vw,44vh),200px)}
+  .speedunit{font-size:14px;margin-top:2px}
+  .mode{margin-top:6px;font-size:11px;padding:4px 12px;letter-spacing:2px}
+  .mode .mdot{width:7px;height:7px}
+  .batcard{padding:6px 10px}
+  .batval{font-size:18px}
+  .batbar{height:7px;margin-top:5px}
+  .batsub{font-size:9px;margin-top:3px}
+  .cloudcard{padding:6px;gap:5px}
+  .cloudcard .tcell{padding:3px 8px}
+  .cloudcard .tcell .val{font-size:14px}
+  .cloudcard .tcell .val.sm{font-size:10px}
+  .cloudcard .tcell .val.sm small{font-size:8px}
+  .stage.page2{gap:8px;padding:2px calc(14px + var(--sar)) calc(64px + var(--barh,0px) + var(--sab)) calc(14px + var(--sal))}
+  .p2card{padding:7px 9px;gap:4px;border-radius:16px}
+  .p2head b{font-size:12px}
+  .p2head small{font-size:9px}
+  .p2body{font-size:11px;line-height:1.4}
+  .vehbtn{padding:5px 8px;font-size:11px}
+  .vehbtn small{font-size:9px}
+  .triprow{font-size:10px;padding:3px 0}
+  .col-center{padding-bottom:calc(54px + var(--sab))}
+  #edge{box-shadow:inset 0 0 70px 5px rgba(var(--ecr),.2)}
+  #edge .soft b{padding:12px}
+  #edge .core b{padding:3px}
+  .dock{bottom:calc(6px + var(--sab));padding:4px 6px;gap:4px;border-radius:22px}
+  .dockapp{width:46px;height:42px;border-radius:13px}
+  .dockapp svg{width:19px;height:19px}
+  .dockapp span{font-size:8px;max-width:42px}
+  .wx{margin-top:5px;font-size:11px;padding:4px 10px;gap:6px}  .wx svg{width:15px;height:15px}
+  .wx b{font-size:13px}
+  .wx small{font-size:10px}
+  .mapcard{height:clamp(150px,52vh,240px);border-radius:16px}
+  .mchip{font-size:9px;padding:3px 8px}
+  #bar{position:fixed;left:0;right:0;bottom:calc(var(--dockh,50px) + 12px + var(--sab));z-index:1500;padding:8px calc(12px + var(--sar)) calc(8px + var(--sab)) calc(12px + var(--sal));gap:6px 8px;max-height:calc(100vh - var(--dockh,50px) - 26px);overflow:auto;box-shadow:0 -12px 30px rgba(0,0,0,.55)}
+  #toast{bottom:calc(66px + var(--sab))}
+}
+@media (max-width:560px){
+  html:not(.rot90):not(.rot270) .clock{font-size:24px}
+  html:not(.rot90):not(.rot270) .tripcard{grid-template-columns:1fr 1fr}
+}
+/* 更窄的屏（375 宽）：车/机图标缩一号，胶囊内边距收紧，保证两个胶囊还在同一行 */
+@media (max-width:380px){
+  html:not(.rot90):not(.rot270) .siggrp em{padding:0 5px}
+  html:not(.rot90):not(.rot270) .siggrp em svg{width:15px;height:15px}
+  html:not(.rot90):not(.rot270) .siggrp{padding-left:7px}
+  html:not(.rot90):not(.rot270) .siggrp.veh{background:rgba(255,45,120,.2);box-shadow:inset 0 0 0 1px rgba(255,45,120,.4),0 8px 22px rgba(0,0,0,.34)}
+  html:not(.rot90):not(.rot270) .siggrp.dev{background:rgba(34,211,238,.16);box-shadow:inset 0 0 0 1px rgba(34,211,238,.36),0 8px 22px rgba(0,0,0,.34)}
+}
+
+/* ---------- 旋转模式：视口仍是竖屏（手机竖屏锁定）时把整个界面转 90°/270° 横着看 ---------- */
+html.rot90 body{position:fixed;left:100vw;top:0;width:100vh;height:100vw;transform-origin:0 0;transform:rotate(90deg)}
+html.rot270 body{position:fixed;left:0;top:100vh;width:100vh;height:100vw;transform-origin:0 0;transform:rotate(-90deg)}
+/* 视口本身是横屏（打包后的 App、手机横着拿）时也能转：盒子绕中心转 90°/270°，再按 --rotfit 缩到刚好装下 */
+@media (orientation:landscape){
+  html.rot90 body{left:50%;top:50%;width:100vw;height:100vh;transform-origin:50% 50%;transform:translate(-50%,-50%) rotate(90deg) scale(var(--rotfit,1))}
+  html.rot270 body{left:50%;top:50%;width:100vw;height:100vh;transform-origin:50% 50%;transform:translate(-50%,-50%) rotate(-90deg) scale(var(--rotfit,1))}
+  html.rot90 .dock,html.rot270 .dock{max-width:calc(100vw - 24px)}
+}
+/* 界面转了 90°，屏幕安全区跟着换边：rot90 时灵动岛落到内容左侧、home 条落到右侧 */
+html.rot90{--sat:env(safe-area-inset-right,0px);--sab:env(safe-area-inset-left,0px);--sal:env(safe-area-inset-top,0px);--sar:env(safe-area-inset-bottom,0px)}
+html.rot270{--sat:env(safe-area-inset-left,0px);--sab:env(safe-area-inset-right,0px);--sal:env(safe-area-inset-bottom,0px);--sar:env(safe-area-inset-top,0px)}
+html.rot90 .dock,html.rot270 .dock{max-width:calc(100vh - 24px)}
+/* 旋转后盒子是横的，套用横屏紧凑排版（vw/vh 互换：盒子的宽=视口高） */
+@media (orientation:portrait),(max-width:620px){
+  html.rot90 .topbar,html.rot270 .topbar{padding:calc(8px + var(--sat)) calc(12px + var(--sar)) 6px calc(12px + var(--sal));gap:8px}
+  html.rot90 .clock,html.rot270 .clock{font-size:22px}
+  html.rot90 .date,html.rot270 .date{font-size:11px;margin-top:2px}
+  html.rot90 .date .dy,html.rot270 .date .dy{display:none}
+  html.rot90 .vstat,html.rot270 .vstat{padding:3px 6px;gap:2px;border-radius:12px}
+  html.rot90 .vs,html.rot270 .vs{width:19px;height:19px}
+  html.rot90 .vs svg,html.rot270 .vs svg{width:17px;height:17px}
+  html.rot90 .pagedots,html.rot270 .pagedots{margin-top:1px}
+  html.rot90 .sigs,html.rot270 .sigs{gap:6px}
+  html.rot90 .siggrp,html.rot270 .siggrp{height:32px;gap:8px;padding:0 10px 0 5px;border-radius:16px}
+  html.rot90 .siggrp em,html.rot270 .siggrp em{padding:5px 4px;border-radius:9px}
+  html.rot90 .siggrp em svg,html.rot270 .siggrp em svg{width:16px;height:16px}
+  html.rot90 .sig svg,html.rot270 .sig svg{width:18px;height:18px}
+  html.rot90 .p2tools .hbtn,html.rot270 .p2tools .hbtn{padding:5px 10px;font-size:11px;gap:5px}
+  html.rot90 .p2tools .hbtn svg,html.rot270 .p2tools .hbtn svg{width:16px;height:16px}
+  html.rot90 .stage,html.rot270 .stage{padding:2px calc(14px + var(--sar)) calc(8px + var(--sab)) calc(14px + var(--sal));gap:10px}
+  html.rot90 .col,html.rot270 .col{gap:6px}
+  html.rot90 .tripcard,html.rot270 .tripcard{padding:8px;gap:6px;border-radius:16px}
+  html.rot90 .tcell,html.rot270 .tcell{padding:5px 8px;border-radius:12px}
+  html.rot90 .tcell .lab,html.rot270 .tcell .lab{font-size:10px}
+  html.rot90 .tcell .val,html.rot270 .tcell .val{font-size:16px}
+  html.rot90 .tcell .val small,html.rot270 .tcell .val small{font-size:9px}
+  html.rot90 .tcell .val.sm,html.rot270 .tcell .val.sm{font-size:11px}
+  html.rot90 .tcell .val.sm small,html.rot270 .tcell .val.sm small{font-size:9px}
+  html.rot90 .speednum,html.rot270 .speednum{font-size:clamp(72px,min(19vh,44vw),200px)}
+  html.rot90 .speedunit,html.rot270 .speedunit{font-size:14px;margin-top:2px}
+  html.rot90 .mode,html.rot270 .mode{margin-top:6px;font-size:11px;padding:4px 12px;letter-spacing:2px}
+  html.rot90 .mode .mdot,html.rot270 .mode .mdot{width:7px;height:7px}
+  html.rot90 .batcard,html.rot270 .batcard{padding:6px 10px}
+  html.rot90 .batval,html.rot270 .batval{font-size:18px}
+  html.rot90 .batbar,html.rot270 .batbar{height:7px;margin-top:5px}
+  html.rot90 .batsub,html.rot270 .batsub{font-size:9px;margin-top:3px}
+  html.rot90 .cloudcard,html.rot270 .cloudcard{padding:6px;gap:5px}
+  html.rot90 .cloudcard .tcell,html.rot270 .cloudcard .tcell{padding:3px 8px}
+  html.rot90 .cloudcard .tcell .val,html.rot270 .cloudcard .tcell .val{font-size:14px}
+  html.rot90 .cloudcard .tcell .val.sm,html.rot270 .cloudcard .tcell .val.sm{font-size:10px}
+  html.rot90 .cloudcard .tcell .val.sm small,html.rot270 .cloudcard .tcell .val.sm small{font-size:8px}
+  html.rot90 .stage.page2,html.rot270 .stage.page2{gap:8px;padding:2px calc(14px + var(--sar)) calc(64px + var(--barh,0px) + var(--sab)) calc(14px + var(--sal))}
+  html.rot90 .p2card,html.rot270 .p2card{padding:7px 9px;gap:4px;border-radius:16px}
+  html.rot90 .p2head b,html.rot270 .p2head b{font-size:12px}
+  html.rot90 .p2head small,html.rot270 .p2head small{font-size:9px}
+  html.rot90 .p2body,html.rot270 .p2body{font-size:11px;line-height:1.4}
+  html.rot90 .vehbtn,html.rot270 .vehbtn{padding:5px 8px;font-size:11px}
+  html.rot90 .vehbtn small,html.rot270 .vehbtn small{font-size:9px}
+  html.rot90 .triprow,html.rot270 .triprow{font-size:10px;padding:3px 0}
+  html.rot90 .col-center,html.rot270 .col-center{padding-bottom:calc(54px + var(--sab))}
+  html.rot90 #edge,html.rot270 #edge{box-shadow:inset 0 0 70px 5px rgba(var(--ecr),.2)}
+  html.rot90 #edge .soft b,html.rot270 #edge .soft b{padding:12px}
+  html.rot90 #edge .core b,html.rot270 #edge .core b{padding:3px}
+  html.rot90 .dock,html.rot270 .dock{bottom:calc(6px + var(--sab));padding:4px 6px;gap:4px;border-radius:22px}
+  html.rot90 .dockapp,html.rot270 .dockapp{width:46px;height:42px;border-radius:13px}
+  html.rot90 .dockapp svg,html.rot270 .dockapp svg{width:19px;height:19px}
+  html.rot90 .dockapp span,html.rot270 .dockapp span{font-size:8px;max-width:42px}
+  html.rot90 .wx,html.rot270 .wx{margin-top:5px;font-size:11px;padding:4px 10px;gap:6px}
+  html.rot90 .wx svg,html.rot270 .wx svg{width:15px;height:15px}
+  html.rot90 .wx b,html.rot270 .wx b{font-size:13px}
+  html.rot90 .wx small,html.rot270 .wx small{font-size:10px}
+  html.rot90 .mapcard,html.rot270 .mapcard{height:clamp(150px,52vw,240px);border-radius:16px}
+  html.rot90 .mchip,html.rot270 .mchip{font-size:9px;padding:3px 8px}
+  html.rot90 #bar,html.rot270 #bar{position:fixed;left:0;right:0;bottom:calc(var(--dockh,50px) + 12px + var(--sab));z-index:1500;padding:8px calc(12px + var(--sar)) calc(8px + var(--sab)) calc(12px + var(--sal));gap:6px 8px;max-height:calc(100vw - var(--dockh,50px) - 26px);overflow:auto;box-shadow:0 -12px 30px rgba(0,0,0,.55)}
+  html.rot90 #toast,html.rot270 #toast{bottom:calc(66px + var(--sab))}
+}
+/* 盒子够宽（旋转后盒宽 = 视口高）就把时间和日期放大一点 */
+@media (orientation:portrait) and (min-height:820px){
+  html.rot90 .clock,html.rot270 .clock{font-size:26px}
+  html.rot90 .date,html.rot270 .date{font-size:12px}
+}
+@media (orientation:landscape) and (max-height:480px) and (min-width:820px){
+  .clock{font-size:26px}
+  .date{font-size:12px}
+}
+
+/* ===== 首页样式 A：环形码表 + 大地图 + 遥测条 ===== */
+body:has(#page1:not([hidden])):not([data-home="classic"]){overflow:hidden}
+#page1 .vbghost{display:none}
+body[data-home="ring"] #page1{
+  position:relative;flex:1 1 auto;min-height:0;
+  display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);
+  grid-template-rows:minmax(0,1fr) auto;grid-template-areas:'gauge map' 'tele tele';
+  gap:12px 16px;padding:6px calc(20px + var(--sar)) calc(12px + var(--sab)) calc(20px + var(--sal));
+}
+body[data-home="ring"] #page1 .gauge{grid-area:gauge;display:flex;flex-direction:column;align-items:center;gap:10px;min-height:0;min-width:0}
+body[data-home="ring"] #page1 .ringwrap{position:relative;flex:1 1 auto;min-height:0;width:100%;container-type:size;display:grid;place-items:center}
+body[data-home="ring"] #page1 .ringbox{position:relative;width:min(100cqw,100cqh);height:min(100cqw,100cqh);container-type:size}
+body[data-home="ring"] #page1 .ring{display:block;width:100%;height:100%;overflow:visible}
+body[data-home="ring"] #page1 .ring-track{fill:none;stroke:rgba(255,255,255,.09);stroke-width:14;stroke-linecap:round}
+body[data-home="ring"] #page1 .ring-fill{fill:none;stroke:var(--ec);stroke-width:14;stroke-linecap:round;filter:drop-shadow(0 0 9px rgba(var(--ecr),.85));transition:stroke .45s}
+body[data-home="ring"] #page1 .ring-bat{fill:none;stroke:var(--cyan);stroke-width:4;stroke-linecap:round;opacity:.9;filter:drop-shadow(0 0 6px rgba(34,211,238,.7))}
+body[data-home="ring"] #page1 .ring-head{fill:#fff;filter:drop-shadow(0 0 7px #fff);transition:opacity .2s}
+body[data-home="ring"] #page1 .tk{stroke:rgba(255,255,255,.26);stroke-width:1.4;stroke-linecap:round}
+body[data-home="ring"] #page1 .tk.maj{stroke:rgba(255,255,255,.62);stroke-width:2.4}
+body[data-home="ring"] #page1 .tl{fill:rgba(255,255,255,.5);font-family:var(--digit);font-size:11px;font-weight:700;text-anchor:middle}
+body[data-home="ring"] #page1 .gcenter{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;pointer-events:none;text-align:center;line-height:1}
+body[data-home="ring"] #page1 .speednum{font-size:min(27cqw,27cqh);letter-spacing:-.02em}
+body[data-home="ring"] #page1 .speedunit{font-size:min(5cqw,5cqh);margin-top:0;letter-spacing:.3em}
+body[data-home="ring"] #page1 .mode{margin-top:min(2cqw,2cqh);font-size:min(3.6cqw,3.6cqh);padding:min(1cqw,1cqh) min(3.4cqw,3.4cqh);letter-spacing:.16em}
+body[data-home="ring"] #page1 .mode .mdot{width:min(2cqw,2cqh);height:min(2cqw,2cqh)}
+body[data-home="ring"] #page1 .gbat{position:absolute;left:50%;bottom:3%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:1px;white-space:nowrap;pointer-events:none}
+body[data-home="ring"] #page1 .gbat b{font-family:var(--digit);font-weight:900;font-style:italic;font-size:min(7cqw,7cqh);color:var(--cyan);line-height:1}
+body[data-home="ring"] #page1 .gbat b small{font-family:var(--sans);font-size:min(2.8cqw,2.8cqh);font-style:normal;color:#c9d2e3;margin-left:.2em}
+body[data-home="ring"] #page1 .gbat em{font-style:normal;font-size:min(3cqw,3cqh);color:var(--dim);letter-spacing:.04em}
+body[data-home="ring"] #page1 .spdbar{display:none}
+body[data-home="ring"] #page1 .mapcard{grid-area:map;height:auto;min-height:0;flex:1 1 auto;border-radius:26px}
+body[data-home="ring"] #page1 .wx{margin-top:0}
+
+/* ===== 首页样式 B：车速融合在地图内 =====
+   横屏 / 旋转 / 桌面：地图铺满整页，车速牌收在左上角、天气牌在右上角，遥测条压在地图底部（高德署名下方留空） */
+body[data-home="map"] #page1{
+  position:relative;flex:1 1 auto;min-height:0;display:grid;
+  grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);
+  grid-template-areas:'map';
+  padding:6px calc(20px + var(--sar)) calc(12px + var(--sab)) calc(20px + var(--sal));
+}
+body[data-home="map"] #page1 .mapcard{grid-area:map;height:auto;min-height:0;flex:1 1 auto;border-radius:26px}
+body[data-home="map"] #page1 .gauge{
+  grid-area:map;position:relative;z-index:3;min-height:0;min-width:0;display:flex;flex-direction:column;
+  justify-content:flex-start;align-items:stretch;gap:0;padding:12px 14px;pointer-events:none;
+}
+body[data-home="map"] #page1 .wx{position:absolute;top:12px;right:14px;margin:0;pointer-events:auto}
+body[data-home="map"] #page1 .mchip.tl{display:none}
+body[data-home="map"] #page1 .tele{
+  grid-area:map;align-self:end;z-index:3;pointer-events:none;margin:0 14px 28px;
+}
+body[data-home="map"] #page1 .ringwrap{
+  container-type:normal;position:relative;flex:0 0 auto;align-self:flex-start;display:block;width:auto;
+  background:rgba(9,13,21,.66);border:1px solid var(--glassline);border-radius:24px;
+  -webkit-backdrop-filter:blur(18px) saturate(1.35);backdrop-filter:blur(18px) saturate(1.35);
+  box-shadow:0 12px 32px rgba(0,0,0,.5);
+}
+body[data-home="map"] #page1 .ringbox{
+  container-type:normal;position:relative;width:auto;height:auto;
+  display:flex;align-items:center;gap:18px;padding:12px 20px 22px;
+}
+body[data-home="map"] #page1 .ring{display:none}
+body[data-home="map"] #page1 .gcenter{
+  position:static;display:grid;grid-template-columns:auto auto;grid-template-areas:'num unit' 'num mode';
+  align-items:end;justify-items:start;column-gap:12px;row-gap:5px;text-align:left;line-height:1;
+}
+body[data-home="map"] #page1 .speednum{grid-area:num;font-size:clamp(64px,10vh,104px);line-height:.86;letter-spacing:-.02em}
+body[data-home="map"] #page1 .speedunit{grid-area:unit;align-self:end;margin:0 0 5px;font-size:clamp(14px,2.2vh,20px);letter-spacing:.24em}
+body[data-home="map"] #page1 .mode{grid-area:mode;align-self:start;margin:0;font-size:12px;padding:4px 12px;letter-spacing:.14em;white-space:nowrap}
+body[data-home="map"] #page1 .mode .mdot{width:7px;height:7px}
+body[data-home="map"] #page1 .gbat{
+  position:static;transform:none;display:flex;flex-direction:column;align-items:flex-start;gap:3px;
+  padding-left:18px;border-left:1px solid rgba(255,255,255,.14);white-space:nowrap;
+}
+body[data-home="map"] #page1 .gbat b{font-family:var(--digit);font-weight:900;font-style:italic;font-size:clamp(26px,4.4vh,40px);color:var(--cyan);line-height:1}
+body[data-home="map"] #page1 .gbat b small{font-family:var(--sans);font-size:13px;font-style:normal;color:#c9d2e3;margin-left:.2em}
+body[data-home="map"] #page1 .gbat em{font-style:normal;font-size:12px;color:var(--dim);letter-spacing:.04em}
+body[data-home="map"] #page1 .spdbar{
+  position:absolute;left:20px;right:20px;bottom:10px;height:5px;border-radius:3px;
+  background:rgba(255,255,255,.13);overflow:hidden;
+}
+body[data-home="map"] #page1 .spdbar i{
+  display:block;height:100%;width:0;border-radius:3px;background:var(--ec);
+  box-shadow:0 0 10px rgba(var(--ecr),.85);transition:width .25s,background .45s;
+}
+
+/* ===== 两版共用：底部遥测条 ===== */
+#page1 .tele{
+  grid-area:tele;display:flex;gap:10px;min-width:0;padding:8px 10px;border-radius:22px;
+  background:rgba(12,16,24,.56);border:1px solid var(--glassline);
+  -webkit-backdrop-filter:blur(16px) saturate(1.3);backdrop-filter:blur(16px) saturate(1.3);
+}
+#page1 .telegrp{flex:1 1 0;min-width:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:0;background:none;border:0;box-shadow:none}
+#page1 .tele .tcell{background:none;border:0;border-left:2px solid rgba(255,255,255,.13);border-radius:0;padding:1px 0 1px 10px;min-width:0}
+#page1 .tele .tcell .lab{font-size:10px}
+#page1 .tele .tcell .val{font-size:clamp(15px,2.4vh,21px)}
+#page1 .tele .tcell .val.sm{font-size:12px}
+#page1 .tele .cloudcard[hidden]{display:none}
+
+@media (orientation:portrait),(max-width:620px){
+  html:not(.rot90):not(.rot270) body[data-home="ring"] #page1{
+    grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto;
+    grid-template-areas:'gauge' 'map' 'tele';gap:10px;
+    padding:4px calc(14px + var(--sar)) calc(10px + var(--sab)) calc(14px + var(--sal));
+  }
+  html:not(.rot90):not(.rot270) body[data-home="ring"] #page1 .gauge{height:auto}
+  html:not(.rot90):not(.rot270) body[data-home="ring"] #page1 .mapcard{height:clamp(130px,19vh,190px);flex:0 0 auto}
+  html:not(.rot90):not(.rot270) body[data-home="map"] #page1{
+    grid-template-rows:minmax(0,1fr) auto;grid-template-areas:'map' 'tele';gap:8px;
+    padding:4px calc(14px + var(--sar)) calc(10px + var(--sab)) calc(14px + var(--sal));
+  }
+  /* 竖屏保持原样：车速牌压在地图底部，遥测条在地图下面 */
+  html:not(.rot90):not(.rot270) body[data-home="map"] #page1 .gauge{justify-content:space-between;padding:10px 10px 26px}
+  html:not(.rot90):not(.rot270) body[data-home="map"] #page1 .wx{position:static;order:-1;align-self:flex-end;margin:0}
+  html:not(.rot90):not(.rot270) body[data-home="map"] #page1 .mchip.tl{display:flex}
+  html:not(.rot90):not(.rot270) body[data-home="map"] #page1 .tele{grid-area:tele;align-self:auto;margin:0;pointer-events:auto}
+  html:not(.rot90):not(.rot270) body[data-home="map"] #page1 .ringbox{gap:14px;padding:10px 16px 20px}
+  html:not(.rot90):not(.rot270) body[data-home="map"] #page1 .speednum{font-size:clamp(56px,15vw,84px)}
+  html:not(.rot90):not(.rot270) body[data-home="map"] #page1 .gbat{padding-left:14px}
+  html:not(.rot90):not(.rot270) #page1 .tele{flex-direction:column;gap:6px}
+  html:not(.rot90):not(.rot270) #page1 .tele .tcell .val{font-size:14px}
+  html:not(.rot90):not(.rot270) #page1 .tele .tcell .val small{font-size:9px}
+  html:not(.rot90):not(.rot270) #page1 .tele .tcell .val.sm{font-size:11px}
+}
+
+/* 矮屏（横置手机）：码表牌收窄贴左上，不遮车辆箭头 */
+@media (max-height:420px){
+  body[data-home="map"] #page1 .gauge{padding:8px 10px}
+  body[data-home="map"] #page1 .wx{top:8px;right:10px}
+  body[data-home="map"] #page1 .tele{margin:0 10px 24px}
+  body[data-home="map"] #page1 .ringbox{padding:6px 14px 14px;gap:12px}
+  body[data-home="map"] #page1 .speednum{font-size:40px}
+  body[data-home="map"] #page1 .speedunit{font-size:12px;margin:0 0 3px}
+  body[data-home="map"] #page1 .mode{font-size:10px;padding:2px 8px}
+  body[data-home="map"] #page1 .mode .mdot{width:5px;height:5px}
+  body[data-home="map"] #page1 .gbat{flex-direction:row;align-items:baseline;gap:8px;padding-left:12px}
+  body[data-home="map"] #page1 .gbat b{font-size:20px}
+  body[data-home="map"] #page1 .gbat b small{font-size:10px}
+  body[data-home="map"] #page1 .gbat em{font-size:10px}
+  body[data-home="map"] #page1 .spdbar{bottom:6px;height:3px}
+}
+</style>
+<script>
+try{
+  var wl=localStorage.getItem('ytdash.wall')||'neon',wi=localStorage.getItem('ytdash.wallimg');
+  if(wl==='custom'&&!wi)wl='neon';
+  document.documentElement.dataset.wall=wl;
+  if(wi)document.documentElement.style.setProperty('--wallimg','url("'+wi+'")');
+}catch(e){}
+</script>
+</head>
+<body class="hidebar" data-home="ring">
+
+<div class="topbar">
+  <div class="tleft">
+    <div class="vstat" id="vstat" hidden>
+      <span class="vs" id="vsChg" data-on="0" title="充电"><svg viewBox="0 0 24 24"><path d="M13.5 2 5 13.5h5.5L9 22l9.5-12H13z"/></svg></span>
+      <span class="vs" id="vsAcc" data-on="0" title="通电"><svg viewBox="0 0 24 24" class="ln"><path d="M12 3v8"/><path d="M7.05 6.05a7 7 0 1 0 9.9 0"/></svg></span>
+      <span class="vs" id="vsLock" data-on="0" title="锁车"><svg viewBox="0 0 24 24"><path d="M7 10V8a5 5 0 0 1 10 0v2h1.5A1.5 1.5 0 0 1 20 11.5v8A1.5 1.5 0 0 1 18.5 21h-13A1.5 1.5 0 0 1 4 19.5v-8A1.5 1.5 0 0 1 5.5 10zm2 0h6V8a3 3 0 0 0-6 0z"/></svg></span>
+      <span class="vs" id="vsFort" data-on="0" title="设防"><svg viewBox="0 0 24 24"><path d="M12 2 4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5z"/></svg></span>
+    </div>
+  </div>
+  <div class="tblock">
+    <div class="clock" id="clock">--:--</div>
+    <div class="date" id="dateline">-- 周-</div>
+    <div class="pagedots" id="pageDots">
+      <button data-p="1" class="sel" title="第 1 页：仪表"></button>
+      <button data-p="2" title="第 2 页：车辆信息"></button>
+    </div>
+    <span class="rothint">↻ 横屏体验更佳</span>
+  </div>
+  <div class="sigs">
+    <span class="siggrp veh" id="vehSigs" title="车辆上报的信号" hidden>
+      <em title="车辆"><svg viewBox="0 0 24 24"><path d="M5 17v-4.2c0-.5.2-.9.6-1.2l1.3-3.3c.4-1 1.3-1.6 2.4-1.6h5.4c1.1 0 2 .6 2.4 1.6l1.3 3.3c.4.3.6.7.6 1.2V17"/><path d="M3.4 17h2.5M10.1 17h3.8M18.1 17h2.5"/><circle cx="8" cy="17" r="2.1"/><circle cx="16" cy="17" r="2.1"/></svg></em>
+      <span class="sig off" id="vehGpsSig" title="车辆 GPS" hidden>
+        <svg viewBox="0 0 24 24"><path d="M20.6 3.4 3.9 10.5c-.9.35-.9 1.6.05 1.75l6.4 1.5 1.5 6.4c.15.95 1.4.95 1.75.05z"/></svg>
+      </span>
+      <span class="sig off" id="vehGsmSig" title="车辆网络" hidden>
+        <svg viewBox="0 0 24 24" class="ln"><path d="M4.5 19v-3.2M9.5 19v-7M14.5 19V8.4M19.5 19V5"/></svg>
+      </span>
+    </span>
+    <span class="siggrp dev" id="devSigs" title="手机自身的信号">
+      <em title="iPhone"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.8"/><path d="M10.4 5.7h3.2M10.9 18.3h2.2"/></svg></em>
+      <span class="sig off" id="posSig" title="定位">
+        <svg viewBox="0 0 24 24" class="ln"><circle cx="12" cy="12" r="5.2"/><path d="M12 2.5v3.2M12 18.3v3.2M2.5 12h3.2M18.3 12h3.2"/></svg>
+      </span>
+      <span class="sig off" id="wifiSig" title="Wi-Fi">
+        <svg viewBox="0 0 24 24" class="ln"><path d="M2.6 9.6a13.6 13.6 0 0 1 18.8 0M6 13.1a9.2 9.2 0 0 1 12 0M9.3 16.5a4.8 4.8 0 0 1 5.4 0"/><circle cx="12" cy="19.4" r="1.25" fill="currentColor" stroke="none"/></svg>
+      </span>
+      <span class="sig off" id="cloudPill" title="云端">
+        <svg viewBox="0 0 24 24"><path d="M7.4 18.6a4.4 4.4 0 0 1-.7-8.75A6.1 6.1 0 0 1 18.3 11a3.8 3.8 0 0 1-.7 7.6z"/></svg>
+      </span>
+    </span>
+  </div>
+</div>
+
+<div class="stage" id="page1">
+  <div class="gauge">
+    <div class="ringwrap">
+     <div class="ringbox">
+      <svg class="ring" viewBox="0 0 320 320" aria-hidden="true">
+        <path class="ring-bat" id="ringBat" d="M56.8 263.2 A146 146 0 1 1 263.2 263.2"/>
+        <path class="ring-track" d="M68.1 251.9 A130 130 0 1 1 251.9 251.9"/>
+        <path class="ring-fill" id="ringFill" d="M68.1 251.9 A130 130 0 1 1 251.9 251.9"/>
+        <g id="ringTicks"></g>
+        <circle class="ring-head" id="ringHead" r="6" cx="68.1" cy="251.9"/>
+      </svg>
+      <div class="gcenter">
+        <div class="speednum" id="speedNum">0</div>
+        <div class="speedunit" id="unitLab">km/h</div>
+        <div class="mode eco" id="modePill"><span class="mdot"></span><span id="modeTxt">经济模式</span></div>
+      </div>
+      <div class="gbat"><b><span id="vbSoc">--</span><small>%</small></b><em id="vbSub">云端未开启</em></div>
+      <div class="vbghost" id="vbBarWrap"><i id="vbBar"></i></div>
+      <div class="spdbar"><i id="spdBar"></i></div>
+     </div>
+    </div>
+    <div class="wx off" id="wx" title="点按刷新天气">
+      <svg id="wxIcon" viewBox="0 0 24 24"></svg>
+      <b id="wxTemp">--°</b>
+      <span id="wxDesc">天气获取中</span>
+      <small id="wxSub"></small>
+    </div>
+  </div>
+
+  <section class="card mapcard" id="miniWrap" title="点按打开高德地图 APP">
+    <div class="mapbody">
+      <div id="map"></div>
+      <canvas class="fallbackmap" id="fallbackMap" style="display:none"></canvas>
+      <span class="mchip tl"><span class="livedot"></span>实时预览</span>
+      <span class="mchip bl" id="engChip">高德地图</span>
+    </div>
+  </section>
+
+  <div class="tele">
+    <div class="tripcard telegrp">
+      <div class="tcell"><div class="lab">本次里程</div><div class="val"><span id="tripVal">0.0</span><small id="tripUnit">km</small></div></div>
+      <div class="tcell"><div class="lab">骑行时间</div><div class="val" id="rideTime">00:00</div></div>
+      <div class="tcell"><div class="lab">平均车速</div><div class="val cy"><span id="avgSpd">0</span><small id="avgUnit">km/h</small></div></div>
+      <div class="tcell"><div class="lab">最高车速</div><div class="val mg"><span id="maxSpd">0</span><small id="maxUnit">km/h</small></div></div>
+    </div>
+    <div class="tripcard telegrp cloudcard" id="cloudCard" hidden>
+      <div class="tcell"><div class="lab">电池温度</div><div class="val"><span id="cTemp">--</span><small>°C</small></div></div>
+      <div class="tcell"><div class="lab">续航</div><div class="val"><span id="cRange">--</span><small id="cRangeUnit">km</small></div></div>
+      <div class="tcell"><div class="lab">总里程</div><div class="val"><span id="cOdo">--</span><small id="cOdoUnit">km</small></div></div>
+      <div class="tcell"><div class="lab">数据更新</div><div class="val sm"><span id="cStat">--</span><small id="cStatSub">--</small></div></div>
+    </div>
+  </div>
+</div>
+
+<template id="tplClassic">
+  <div class="col col-left">
+    <section class="card batcard" id="vehBatCard">
+      <div class="bathead"><span class="lab">车辆电池</span><span class="batval"><span id="vbSoc">--</span><small>%</small></span></div>
+      <div class="batbar" id="vbBarWrap"><i id="vbBar"></i></div>
+      <div class="batsub" id="vbSub">云端未开启</div>
+    </section>
+    <section class="card tripcard">
+      <div class="tcell"><div class="lab">本次里程</div><div class="val"><span id="tripVal">0.0</span><small id="tripUnit">km</small></div></div>
+      <div class="tcell"><div class="lab">骑行时间</div><div class="val" id="rideTime">00:00</div></div>
+      <div class="tcell"><div class="lab">平均车速</div><div class="val cy"><span id="avgSpd">0</span><small id="avgUnit">km/h</small></div></div>
+      <div class="tcell"><div class="lab">最高车速</div><div class="val mg"><span id="maxSpd">0</span><small id="maxUnit">km/h</small></div></div>
+    </section>
+    <section class="card tripcard cloudcard" id="cloudCard" hidden>
+      <div class="tcell"><div class="lab">电池温度</div><div class="val"><span id="cTemp">--</span><small>°C</small></div></div>
+      <div class="tcell"><div class="lab">续航</div><div class="val"><span id="cRange">--</span><small id="cRangeUnit">km</small></div></div>
+      <div class="tcell"><div class="lab">总里程</div><div class="val"><span id="cOdo">--</span><small id="cOdoUnit">km</small></div></div>
+      <div class="tcell"><div class="lab">数据更新</div><div class="val sm"><span id="cStat">--</span><small id="cStatSub">--</small></div></div>
+    </section>
+  </div>
+
+  <div class="col col-center">
+    <div class="speedwrap">
+      <div class="speednum" id="speedNum">0</div>
+      <div class="speedunit" id="unitLab">km/h</div>
+    </div>
+    <div class="mode eco" id="modePill"><span class="mdot"></span><span id="modeTxt">经济模式</span></div>
+    <div class="wx off" id="wx" title="点按刷新天气">
+      <svg id="wxIcon" viewBox="0 0 24 24"></svg>
+      <b id="wxTemp">--°</b>
+      <span id="wxDesc">天气获取中</span>
+      <small id="wxSub"></small>
+    </div>
+  </div>
+
+  <div class="col col-right"></div>
+</template>
+
+<div class="stage page2" id="page2" hidden>
+  <section class="card p2card p2tools">
+    <div class="p2head"><b>外观与控制</b><small>壁纸 · 控制条</small></div>
+    <div class="p2body p2toolrow">
+      <button class="hbtn" id="wallBtn" title="更换壁纸">
+        <svg viewBox="0 0 24 24" class="ln"><rect x="3" y="4.5" width="18" height="15" rx="3.5"/><circle cx="8.6" cy="9.7" r="1.5"/><path d="M4.2 17.2l4.6-4.2a1.6 1.6 0 0 1 2.2 0l4.8 4.4M13.8 14.4l1.6-1.5a1.6 1.6 0 0 1 2.2 0l2.2 2"/></svg>
+        <span>壁纸</span>
+      </button>
+      <button class="hbtn" id="barBtn" title="显示/隐藏控制条">
+        <svg viewBox="0 0 24 24" class="ln"><path d="M3 7h9M16.5 7H21M3 17h5M12.5 17H21"/><circle cx="14.2" cy="7" r="2.1"/><circle cx="10.2" cy="17" r="2.1"/></svg>
+        <span>控制</span>
+      </button>
+      <button class="hbtn" id="otaBtn" title="强制更新到服务器上的最新版本" hidden>
+        <svg viewBox="0 0 24 24" class="ln"><path d="M20 12a8 8 0 1 1-2.5-5.8"/><path d="M20.2 3.6v4.6h-4.6"/></svg>
+        <span>更新</span>
+      </button>
+    </div>
+    <div class="card wallpanel" id="wallPanel">
+      <div class="wptitle">壁纸</div>
+      <div class="wpgrid" id="wallGrid">
+        <button class="wpsw" data-w="neon" title="霓虹"></button>
+        <button class="wpsw" data-w="aurora" title="极光"></button>
+        <button class="wpsw" data-w="sunset" title="日落"></button>
+        <button class="wpsw" data-w="ocean" title="深海"></button>
+        <button class="wpsw" data-w="carbon" title="碳黑"></button>
+        <button class="wpsw" data-w="dusk" title="暮色"></button>
+      </div>
+      <div class="wprow">
+        <button class="bigbtn" id="wallUpload">⤒ 选择图片</button>
+        <button class="bigbtn" id="wallReset">↺ 默认</button>
+      </div>
+      <input type="file" id="wallFile" accept="image/*" hidden>
+    </div>
+  </section>
+  <section class="card p2card" id="p2CardVeh">
+    <div class="p2head"><b>车辆</b><small id="p2VehSub">--</small></div>
+    <div class="p2body"><div class="vehlist" id="p2VehList"></div></div>
+  </section>
+  <section class="card p2card" id="p2CardBat">
+    <div class="p2head"><b>电池</b><small id="p2BatSub">--</small></div>
+    <div class="p2body" id="p2Bat"></div>
+  </section>
+  <section class="card p2card" id="p2CardTrip">
+    <div class="p2head"><b>行程记录</b><small id="p2TripSub">--</small></div>
+    <div class="p2body" id="p2Trips"></div>
+  </section>
+  <section class="card p2card" id="p2CardStat">
+    <div class="p2head"><b>状态明细</b><small id="p2StatSub">--</small></div>
+    <div class="p2body" id="p2Stat"></div>
+  </section>
+  <section class="card p2card" id="p2CardTire">
+    <div class="p2head"><b>胎压</b><small id="p2TireSub">--</small></div>
+    <div class="p2body" id="p2Tire"></div>
+  </section>
+  <section class="card p2card" id="p2CardProf">
+    <div class="p2head"><b>车辆档案</b><small id="p2ProfSub">--</small></div>
+    <div class="p2body" id="p2Prof"></div>
+  </section>
+</div>
+
+<footer id="bar">
+  <div class="grp">
+    <span class="glab">数据源</span>
+    <div class="seg" id="srcSeg">
+      <button data-src="demo" class="sel">演示</button>
+      <button data-src="gps">GPS</button>
+      <button data-src="cloud">车辆定位</button>
+    </div>
+  </div>
+  <div class="grp grow">
+    <span class="glab">车速</span>
+    <input type="range" id="demoSpd" min="0" max="120" value="42">
+    <output id="demoOut">42 km/h</output>
+  </div>
+  <div class="grp">
+    <span class="glab">目的地</span>
+    <select id="destSel">
+      <option value="start">环线起点</option>
+      <option value="park">世纪公园</option>
+      <option value="mark">标记当前位置</option>
+      <option value="veh" id="vehOpt" disabled>车辆位置</option>
+    </select>
+  </div>
+  <div class="grp">
+    <span class="glab">首页</span>
+    <div class="seg" id="homeSeg">
+      <button data-h="ring" class="sel">环形</button>
+      <button data-h="map">地图</button>
+      <button data-h="classic">经典</button>
+    </div>
+    <span class="glab">双击首页空白处切换</span>
+  </div>
+  <div class="grp">
+    <span class="glab">地图</span>
+    <div class="seg" id="styleSeg">
+      <button data-s="dark" class="sel">暗夜</button>
+      <button data-s="light">白昼</button>
+    </div>
+  </div>
+  <div class="grp">
+    <span class="glab">单位</span>
+    <div class="seg" id="unitSeg">
+      <button data-u="kmh" class="sel">km/h</button>
+      <button data-u="mph">mph</button>
+    </div>
+  </div>
+  <div class="grp grow">
+    <span class="glab">云端</span>
+    <div class="seg" id="cloudSeg">
+      <button data-c="off" class="sel">关</button>
+      <button data-c="on">开</button>
+    </div>
+    <input type="text" id="cloudUrl" placeholder="中转地址(留空=同源)" spellcheck="false" autocomplete="off">
+    <input type="text" id="cloudKey" placeholder="密钥(没有留空)" spellcheck="false" autocomplete="off" style="max-width:110px">
+    <button class="bigbtn" id="cloudRef" title="刷新云端数据">↻</button>
+  </div>
+  <div class="grp">
+    <button class="bigbtn" id="resetBtn">↺ 重置</button>
+  </div>
+  <div id="dockEdit"></div>
+</footer>
+
+<div id="toast"></div>
+
+<nav class="dock" id="dock" aria-label="程序导航"></nav>
+<div id="edge" aria-hidden="true"><i class="soft"><b></b></i><i class="core"><b></b></i></div>
+<div id="verTag" aria-hidden="true"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+'use strict';
+/* ====== 高德开放平台密钥：填入后自动启用高德 JS SDK 地图 ======
+   AMAP_KEY      Web端(JS API) Key，在 lbs.amap.com 控制台创建
+   AMAP_SECURITY 安全密钥 securityJsCode（高德 2.0 开启安全密钥时填写）
+   留空则使用免 Key 的高德瓦片地图 */
+const AMAP_KEY='';
+const AMAP_SECURITY='';
+
+/* ====== 小牛云端中转服务 ======
+   CLOUD_URL    中转服务地址；留空表示与本页同源（由 server/niu-proxy.js 托管时）
+   CLOUD_KEY    中转服务配置了 apiKey 时填写
+   CLOUD_COORD  车辆定位坐标系：'gcj' 高德/国测局（默认）| 'wgs' 原始 GPS */
+const CLOUD_URL='';
+const CLOUD_KEY='';
+const CLOUD_COORD='gcj';
+
+/* ====== 版本号：每次发布页面时递增，左下角常驻显示 ====== */
+const VERSION='2.14';
+
+const $ = id => document.getElementById(id);
+$('verTag').textContent='v'+VERSION;
+
+const state = {
+  source:'demo', demoTarget:42, unit:'kmh', mapStyle:'dark',
+  speed:0, heading:0, pos:null,
+  trip:0, rideSec:0, maxSpd:0,
+  demoDist:0, vehG:null,
+  gps:{watch:null, fix:null, prev:null, acc:null, target:0, lastTs:0}
+};
+const KMH2MI = 0.621371;
+const dispSpd = v => state.unit==='mph' ? v*KMH2MI : v;
+const dispDist = km => state.unit==='mph' ? km*KMH2MI : km;
+const spdUnit = () => state.unit==='mph' ? 'mph' : 'km/h';
+const distUnit = () => state.unit==='mph' ? 'mi' : 'km';
+
+/* ---------- 演示路线 ---------- */
+const ROUTE=[
+  [31.2205,121.5495],[31.2228,121.5528],[31.2249,121.5574],[31.2258,121.5631],
+  [31.2252,121.5688],[31.2231,121.5729],[31.2199,121.5747],[31.2163,121.5741],
+  [31.2133,121.5712],[31.2116,121.5664],[31.2113,121.5606],[31.2126,121.5551],
+  [31.2153,121.5512],[31.2181,121.5494],[31.2205,121.5495]
+];
+const DESTS={
+  start:{name:'环线起点',lat:31.2205,lng:121.5495},
+  park:{name:'世纪公园',lat:31.2186,lng:121.5520}
+};
+function haversine(a,b){
+  const R=6371000,dLa=(b[0]-a[0])*Math.PI/180,dLo=(b[1]-a[1])*Math.PI/180;
+  const s=Math.sin(dLa/2)**2+Math.cos(a[0]*Math.PI/180)*Math.cos(b[0]*Math.PI/180)*Math.sin(dLo/2)**2;
+  return 2*R*Math.asin(Math.sqrt(s));
+}
+const segLen=[];let routeTotal=0;
+for(let i=0;i<ROUTE.length-1;i++){const d=haversine(ROUTE[i],ROUTE[i+1]);segLen.push(d);routeTotal+=d;}
+function routePoint(dist){
+  let d=((dist%routeTotal)+routeTotal)%routeTotal;
+  for(let i=0;i<segLen.length;i++){
+    if(d<=segLen[i]){
+      const t=segLen[i]?d/segLen[i]:0,a=ROUTE[i],b=ROUTE[i+1];
+      const lat=a[0]+(b[0]-a[0])*t,lng=a[1]+(b[1]-a[1])*t;
+      const bearing=(Math.atan2((b[1]-a[1])*Math.cos(lat*Math.PI/180),b[0]-a[0])*180/Math.PI+360)%360;
+      return {lat,lng,bearing};
+    }
+    d-=segLen[i];
+  }
+  return {lat:ROUTE[0][0],lng:ROUTE[0][1],bearing:0};
+}
+function bearingBetween(a,b){
+  return (Math.atan2((b.lng-a.lng)*Math.cos(a.lat*Math.PI/180),b.lat-a.lat)*180/Math.PI+360)%360;
+}
+
+/* ---------- 坐标转换 WGS84 → GCJ02 → BD09 ---------- */
+const PI=Math.PI, AX=6378245.0, EE=0.00669342162296594323;
+function outOfChina(lat,lng){return lng<72.004||lng>137.8347||lat<0.8293||lat>55.8271;}
+function tLat(x,y){
+  let r=-100+2*x+3*y+0.2*y*y+0.1*x*y+0.2*Math.sqrt(Math.abs(x));
+  r+=(20*Math.sin(6*x*PI)+20*Math.sin(2*x*PI))*2/3;
+  r+=(20*Math.sin(y*PI)+40*Math.sin(y/3*PI))*2/3;
+  r+=(160*Math.sin(y/12*PI)+320*Math.sin(y*PI/30))*2/3;
+  return r;
+}
+function tLng(x,y){
+  let r=300+x+2*y+0.1*x*x+0.1*x*y+0.1*Math.sqrt(Math.abs(x));
+  r+=(20*Math.sin(6*x*PI)+20*Math.sin(2*x*PI))*2/3;
+  r+=(20*Math.sin(x*PI)+40*Math.sin(x/3*PI))*2/3;
+  r+=(150*Math.sin(x/12*PI)+300*Math.sin(x/30*PI))*2/3;
+  return r;
+}
+function wgs2gcj(lat,lng){
+  if(outOfChina(lat,lng))return[lat,lng];
+  let dLat=tLat(lng-105,lat-35),dLng=tLng(lng-105,lat-35);
+  const rad=lat/180*PI;
+  let m=Math.sin(rad);m=1-EE*m*m;
+  const s=Math.sqrt(m);
+  dLat=(dLat*180)/((AX*(1-EE))/(m*s)*PI);
+  dLng=(dLng*180)/(AX/s*Math.cos(rad)*PI);
+  return[lat+dLat,lng+dLng];
+}
+/* 地图与导航统一使用 GCJ02 */
+const gcj = p => wgs2gcj(p.lat,p.lng);
+
+/* ---------- 高德导航跳转 ---------- */
+function cloudGcj(v){
+  return CLOUD_COORD==='wgs' ? wgs2gcj(v.lat,v.lng) : [v.lat,v.lng];
+}
+/* 车辆上报的坐标转成页面内部统一用的 WGS84 */
+function gcj2wgs(lat,lng){
+  if(outOfChina(lat,lng))return[lat,lng];
+  let w=[lat,lng];
+  for(let i=0;i<4;i++){const g=wgs2gcj(w[0],w[1]);w=[w[0]-(g[0]-lat),w[1]-(g[1]-lng)];}
+  return w;
+}
+function cloudWgs(v){
+  if(CLOUD_COORD==='wgs')return{lat:v.lat,lng:v.lng};
+  const w=gcj2wgs(v.lat,v.lng);
+  return{lat:w[0],lng:w[1]};
+}
+function destTarget(key){
+  if(key==='veh'){
+    const v=cloud.data;
+    if(!v||v.lat===null||v.lng===null)return null;
+    return {name:'车辆位置',g:cloudGcj(v)};
+  }
+  if(key==='mark')return state.pos?{name:'当前位置',g:gcj(state.pos)}:null;
+  const d=DESTS[key];
+  return d?{name:d.name,g:gcj(d)}:null;
+}
+function navUrl(from,destKey){
+  const enc=encodeURIComponent;
+  const t=destTarget(destKey);
+  if(!t)return null;
+  const f=gcj(from);
+  const fl=f[0].toFixed(6),fg=f[1].toFixed(6),tl=t.g[0].toFixed(6),tg=t.g[1].toFixed(6);
+  return destKey==='mark'
+    ? `https://uri.amap.com/marker?position=${fg},${fl}&name=${enc('当前位置')}&src=qijimabiao&coordinate=gaode&callnative=1`
+    : `https://uri.amap.com/navigation?from=${fg},${fl},${enc('当前位置')}&to=${tg},${tl},${enc(t.name)}&mode=car&policy=1&src=qijimabiao&coordinate=gaode&callnative=1`;
+}
+/* 点地图直接拉起高德导航 APP：iOS 用 iosamap:// scheme 走壳的原生桥，没装才退回网页版 */
+function requestNav(){
+  const ios=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.launchApp;
+  if(ios){
+    window.__appLaunchResult=function(ok){if(ok)toast('正在打开 高德地图 APP');else openAmapWeb();};
+    try{ios.postMessage('iosamap://');}catch(e){openAmapWeb();}
+    return;
+  }
+  openAmapWeb();
+}
+function openAmapWeb(){
+  if(!state.pos){toast('尚无定位,无法跳转导航','warn');return;}
+  const url=navUrl(state.pos,$('destSel').value);
+  if(!url){toast('暂无车辆位置,无法导航','warn');return;}
+  window.open(url,'_blank','noopener');
+  toast('未检测到高德 APP · 已打开网页版');
+}
+$('miniWrap').addEventListener('click',e=>{
+  if(e.target.closest('.leaflet-control-attribution'))return;
+  requestNav();
+});
+
+/* ---------- 地图引擎：高德 JS SDK → 高德瓦片 → 离线示意 ---------- */
+let eng=null,fallback=false,fbCtx=null,tileErrs=0;
+const fbCanvas=$('fallbackMap');
+const bikeEl=document.createElement('div');
+bikeEl.className='bikeicon';
+bikeEl.innerHTML=bikeSVG(0);
+function bikeSVG(deg){
+  return `<svg width="36" height="36" viewBox="0 0 36 36" style="transform:rotate(${deg}deg)">
+    <circle cx="18" cy="18" r="15" fill="rgba(34,211,238,.15)" stroke="#22d3ee" stroke-width="1.5"/>
+    <path d="M18 5 L25 26 L18 21 L11 26 Z" fill="#22d3ee" stroke="#0b0710" stroke-width="1"/>
+  </svg>`;
+}
+const rotateBike=(el,deg)=>{const s=el&&el.querySelector('svg');if(s)s.style.transform=`rotate(${deg.toFixed(1)}deg)`;};
+const ll=g=>[g[1],g[0]];   // 高德 SDK 使用 [经度, 纬度]
+function vehSVG(){
+  return `<svg width="30" height="30" viewBox="0 0 36 36">
+    <circle cx="18" cy="18" r="14" fill="rgba(255,45,120,.16)" stroke="#ff2d78" stroke-width="1.5"/>
+    <rect x="11" y="12" width="14" height="9" rx="3" fill="#ff2d78"/>
+    <circle cx="14" cy="25" r="2.6" fill="#ff2d78"/><circle cx="22" cy="25" r="2.6" fill="#ff2d78"/>
+  </svg>`;
+}
+const vehEl=document.createElement('div');
+vehEl.className='vehicon';
+vehEl.innerHTML=vehSVG();
+
+function loadAMapSDK(cb){
+  if(window.AMap&&window.AMap.Map){cb(null);return;}
+  let done=false;
+  const fin=e=>{if(done)return;done=true;cb(e);};
+  if(AMAP_SECURITY)window._AMapSecurityConfig={securityJsCode:AMAP_SECURITY};
+  const s=document.createElement('script');
+  s.src='https://webapi.amap.com/maps?v=2.0&key='+encodeURIComponent(AMAP_KEY);
+  s.onload=()=>fin(window.AMap&&window.AMap.Map?null:new Error('SDK 未就绪'));
+  s.onerror=()=>fin(new Error('SDK 加载失败'));
+  document.head.appendChild(s);
+  setTimeout(()=>fin(new Error('SDK 加载超时')),8000);
+}
+
+function amapEngine(){
+  const g0=gcj(state.pos);
+  const m=new AMap.Map('map',{
+    viewMode:'2D',zoom:15,center:ll(g0),
+    mapStyle:state.mapStyle==='light'?'amap://styles/normal':'amap://styles/dark',
+    dragEnable:false,zoomEnable:false,doubleClickZoom:false,scrollWheel:false,
+    touchZoom:false,keyboardEnable:false,jogEnable:false,showIndoorMap:false,
+    buildingAnimation:false,resizeEnable:true
+  });
+  const marker=new AMap.Marker({position:ll(g0),content:bikeEl,offset:new AMap.Pixel(-18,-18),zIndex:100});
+  m.add(marker);
+  let acc=null,veh=null;
+  return {
+    kind:'amap',label:'高德 SDK',
+    setPos(g,deg){marker.setPosition(ll(g));rotateBike(bikeEl,deg);m.setCenter(ll(g));},
+    setAcc(g,r){
+      if(!acc){acc=new AMap.Circle({center:ll(g),radius:r,strokeColor:'#22d3ee',strokeWeight:1,strokeOpacity:.5,fillColor:'#22d3ee',fillOpacity:.07});m.add(acc);}
+      else{acc.setCenter(ll(g));acc.setRadius(r);}
+    },
+    setVeh(g){
+      if(!g){if(veh){m.remove(veh);veh=null;}return;}
+      if(!veh){veh=new AMap.Marker({position:ll(g),content:vehEl,offset:new AMap.Pixel(-15,-15),zIndex:90});m.add(veh);}
+      else veh.setPosition(ll(g));
+    },
+    clearAcc(){if(acc){m.remove(acc);acc=null;}},
+    setStyle(s){m.setMapStyle(s==='light'?'amap://styles/normal':'amap://styles/dark');},
+    resize(){if(m.resize)m.resize();else if(m.setSize){const r=$('map').getBoundingClientRect();m.setSize(r.width,r.height);}}
+  };
+}
+
+function leafletEngine(){
+  const m=L.map('map',{
+    zoomControl:false,attributionControl:true,dragging:false,scrollWheelZoom:false,
+    doubleClickZoom:false,touchZoom:false,boxZoom:false,keyboard:false,zoomSnap:.5
+  }).setView(gcj({lat:31.2185,lng:121.562}),15);
+  const tiles=L.tileLayer('https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}',{
+    subdomains:'1234',attribution:'&copy; 高德地图',maxZoom:18
+  });
+  tiles.on('tileerror',()=>{if(++tileErrs>10&&eng&&eng.kind==='leaflet'){eng=canvasEngine();syncEngine();}});
+  tiles.addTo(m);
+  const marker=L.marker(gcj(state.pos),{icon:L.divIcon({className:'bikeicon',html:bikeSVG(0),iconSize:[36,36],iconAnchor:[18,18]}),zIndexOffset:900,interactive:false}).addTo(m);
+  let acc=null,veh=null;
+  return {
+    kind:'leaflet',label:AMAP_KEY?'高德瓦片':'高德瓦片 · 未填 Key',
+    setPos(g,deg){
+      marker.setLatLng(g);rotateBike(marker.getElement(),deg);
+      m.setView(g,m.getZoom(),{animate:false});
+    },
+    setAcc(g,r){
+      if(!acc)acc=L.circle(g,{radius:r,color:'#22d3ee',weight:1,opacity:.5,fillColor:'#22d3ee',fillOpacity:.07,interactive:false}).addTo(m);
+      else{acc.setLatLng(g);acc.setRadius(r);}
+    },
+    setVeh(g){
+      if(!g){if(veh){m.removeLayer(veh);veh=null;}return;}
+      if(!veh)veh=L.marker(g,{icon:L.divIcon({className:'vehicon',html:vehSVG(),iconSize:[30,30],iconAnchor:[15,15]}),zIndexOffset:800,interactive:false}).addTo(m);
+      else veh.setLatLng(g);
+    },
+    clearAcc(){if(acc){m.removeLayer(acc);acc=null;}},
+    setStyle(s){$('map').classList.toggle('light',s==='light');},
+    resize(){m.invalidateSize();}
+  };
+}
+
+function canvasEngine(){
+  fallback=true;
+  $('map').style.display='none';
+  fbCanvas.style.display='block';
+  fbCtx=fbCanvas.getContext('2d');
+  resizeFallback();
+  return {
+    kind:'canvas',label:'离线示意',
+    setPos(){},setAcc(){},clearAcc(){},
+    setVeh(g){state.vehG=g?{lat:g[0],lng:g[1]}:null;drawFallback();},
+    setStyle(){drawFallback();},resize(){resizeFallback();}
+  };
+}
+function resizeFallback(){
+  if(!fallback)return;
+  const r=fbCanvas.getBoundingClientRect();
+  fbCanvas.width=Math.max(50,r.width*devicePixelRatio);
+  fbCanvas.height=Math.max(50,r.height*devicePixelRatio);
+}
+function drawFallback(){
+  if(!fallback||!fbCtx)return;
+  const w=fbCanvas.width,h=fbCanvas.height,ctx=fbCtx,g=gcj(state.pos||routePoint(0));
+  ctx.clearRect(0,0,w,h);
+  ctx.fillStyle=state.mapStyle==='dark'?'#121620':'#e8e4dc';ctx.fillRect(0,0,w,h);
+  const scale=Math.min(w,h)/0.016;
+  const px=(lat,lng)=>[w/2+(lng-g[1])*scale*Math.cos(g[0]*Math.PI/180),h/2-(lat-g[0])*scale];
+  ctx.strokeStyle=state.mapStyle==='dark'?'rgba(168,85,247,.12)':'rgba(120,100,140,.18)';
+  ctx.lineWidth=1*devicePixelRatio;
+  const step=0.0022;
+  for(let la=31.205;la<31.232;la+=step){const[a,b]=px(la,121.54),[c,d]=px(la,121.585);ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(c,d);ctx.stroke();}
+  for(let lo=121.540;lo<121.586;lo+=step){const[a,b]=px(31.205,lo),[c,d]=px(31.232,lo);ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(c,d);ctx.stroke();}
+  const[bx,by]=px(g[0],g[1]);
+  ctx.save();ctx.translate(bx,by);ctx.rotate(state.heading*Math.PI/180);
+  ctx.fillStyle='rgba(34,211,238,.2)';ctx.beginPath();ctx.arc(0,0,14*devicePixelRatio,0,7);ctx.fill();
+  ctx.fillStyle='#22d3ee';ctx.beginPath();
+  ctx.moveTo(0,-11*devicePixelRatio);ctx.lineTo(7*devicePixelRatio,9*devicePixelRatio);ctx.lineTo(0,4*devicePixelRatio);ctx.lineTo(-7*devicePixelRatio,9*devicePixelRatio);
+  ctx.closePath();ctx.fill();ctx.restore();
+  if(state.vehG){
+    const[vx,vy]=px(state.vehG.lat,state.vehG.lng);
+    ctx.fillStyle='rgba(255,45,120,.22)';ctx.beginPath();ctx.arc(vx,vy,13*devicePixelRatio,0,7);ctx.fill();
+    ctx.fillStyle='#ff2d78';ctx.beginPath();ctx.arc(vx,vy,6*devicePixelRatio,0,7);ctx.fill();
+  }
+}
+function syncEngine(){
+  if(!eng)return;
+  $('engChip').textContent=eng.label;
+  eng.setStyle(state.mapStyle);
+  if(state.pos)eng.setPos(gcj(state.pos),state.heading);
+  if(state.source==='gps'&&state.gps.fix)eng.setAcc(gcj(state.gps.fix),state.gps.acc||20);
+  if(cloud.data&&cloud.data.lat!==null&&cloud.data.lng!==null)eng.setVeh(cloudGcj(cloud.data));
+  setTimeout(()=>eng.resize(),250);
+}
+function initMap(){
+  state.pos=routePoint(0);
+  if(AMAP_KEY){
+    $('engChip').textContent='高德 SDK 加载中…';
+    loadAMapSDK(err=>{
+      if(!err){try{eng=amapEngine();}catch(e){eng=null;}}
+      if(!eng){
+        toast('高德 SDK 不可用,已回退免 Key 瓦片','warn');
+        try{eng=leafletEngine();}catch(e){eng=canvasEngine();}
+      }
+      syncEngine();
+    });
+    return;
+  }
+  try{eng=typeof L==='undefined'?canvasEngine():leafletEngine();}
+  catch(e){eng=canvasEngine();}
+  syncEngine();
+}
+window.addEventListener('resize',()=>{if(eng)eng.resize();});
+
+/* ---------- 顶栏状态图标：只显示图标 + 颜色（绿=正常 / 红=异常 / 灰=不可用） ---------- */
+function setSig(id,cls,blink,title){
+  const el=$(id);
+  if(!el)return;
+  const c='sig '+cls+(blink?' blink':'');
+  if(el.className!==c)el.className=c;
+  if(title&&el.title!==title)el.title=title;
+}
+
+/* ---------- Toast ---------- */
+let toastTimer=null,toastAt=0;
+function toast(msg,kind){
+  const t=$('toast');
+  t.textContent=msg;
+  t.className='show'+(kind?' '+kind:'');
+  toastAt=Date.now();
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>{t.className='';},2600);
+}
+
+/* ---------- 数据源 ---------- */
+const cloudHasPos=()=>!!cloud.data&&cloud.data.lat!==null&&cloud.data.lng!==null;
+function setSource(src){
+  if(src===state.source)return;
+  if(src==='cloud'&&!cloudHasPos()){toast('车辆还没有上报位置,已回退演示','warn');src='demo';}
+  state.source=src;
+  document.querySelectorAll('#srcSeg button').forEach(b=>b.classList.toggle('sel',b.dataset.src===src));
+  state.trip=0;state.rideSec=0;state.maxSpd=0;
+  imuReset();
+  if(src==='gps'){
+    if(!navigator.geolocation){
+      toast('此环境不支持定位'+(cloudHasPos()?',改用车辆定位':'，已回退演示'),'err');
+      setSource(cloudHasPos()?'cloud':'demo');return;
+    }
+    state.gps.fix=null;state.gps.prev=null;state.gps.target=0;state.gps.lastTs=0;
+    state.gps.watch=navigator.geolocation.watchPosition(onFix,onGpsErr,{enableHighAccuracy:true,maximumAge:1000,timeout:8000});
+    toast('正在请求本机 GPS 授权…');
+  }else{
+    if(state.gps.watch!==null){navigator.geolocation.clearWatch(state.gps.watch);state.gps.watch=null;}
+    if(eng)eng.clearAcc();
+    state.demoDist=0;state.speed=0;
+    if(src==='demo')state.pos=routePoint(0);
+    else toast('使用车辆上报的位置（每 10 秒更新一次）');
+    setTimeout(wxFetch,300);
+  }
+}
+function onFix(f){
+  const c=f.coords;
+  const first=!state.gps.fix;
+  const fix={lat:c.latitude,lng:c.longitude};
+  const now=f.timestamp||Date.now();
+  let spd=null;
+  if(typeof c.speed==='number'&&isFinite(c.speed)&&c.speed>=0)spd=c.speed*3.6;
+  else if(state.gps.prev&&state.gps.lastTs){
+    const dt=(now-state.gps.lastTs)/1000;
+    if(dt>=0.4)spd=haversine([state.gps.prev.lat,state.gps.prev.lng],[fix.lat,fix.lng])/dt*3.6;
+  }
+  const spdOk=spd!==null&&spd<200;
+  if(spdOk){state.gps.target=spd;imuLearn(spd);}
+  let hdg=(typeof c.heading==='number'&&isFinite(c.heading)&&c.heading>=0)?c.heading:null;
+  if(hdg===null&&state.gps.prev)hdg=bearingBetween(state.gps.prev,fix);
+  if(hdg!==null)state.heading=hdg;
+  if(state.gps.prev&&spdOk&&spd>1){
+    state.trip+=haversine([state.gps.prev.lat,state.gps.prev.lng],[fix.lat,fix.lng])/1000;
+    state.rideSec+=Math.min(10,(now-state.gps.lastTs)/1000);
+  }
+  state.gps.prev=fix;state.gps.lastTs=now;state.gps.fix=fix;state.gps.acc=c.accuracy;
+  state.pos=fix;
+  if(eng)eng.setAcc(gcj(fix),c.accuracy||20);
+  if(first)wxTick();
+}
+function onGpsErr(e){
+  if(e.code===1){
+    state.gpsDenied=true;
+    toast('GPS 权限被拒绝'+(cloudHasPos()?',改用车辆定位':'，已回退演示数据'),'err');
+    setSource(cloudHasPos()?'cloud':'demo');
+  }else{
+    toast('GPS 信号弱或超时,等待定位…','warn');
+  }
+}
+/* ---------- 控件 ---------- */
+$('srcSeg').addEventListener('click',e=>{
+  const b=e.target.closest('button');
+  if(b){state.srcManual=true;setSource(b.dataset.src);}
+});
+const demoSlider=$('demoSpd');
+demoSlider.addEventListener('input',()=>{
+  state.demoTarget=+demoSlider.value;
+  $('demoOut').textContent=Math.round(dispSpd(state.demoTarget))+' '+spdUnit();
+});
+$('unitSeg').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  state.unit=b.dataset.u;
+  document.querySelectorAll('#unitSeg button').forEach(x=>x.classList.toggle('sel',x===b));
+  $('unitLab').textContent=spdUnit();
+  $('tripUnit').textContent=distUnit();
+  $('cRangeUnit').textContent=distUnit();
+  $('cOdoUnit').textContent=distUnit();
+  $('avgUnit').textContent=spdUnit();
+  $('maxUnit').textContent=spdUnit();
+  $('demoOut').textContent=Math.round(dispSpd(state.demoTarget))+' '+spdUnit();
+});
+$('styleSeg').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  state.mapStyle=b.dataset.s;
+  document.querySelectorAll('#styleSeg button').forEach(x=>x.classList.toggle('sel',x===b));
+  if(eng)eng.setStyle(state.mapStyle);
+});
+$('resetBtn').addEventListener('click',()=>{
+  state.trip=0;state.rideSec=0;state.maxSpd=0;
+  state.demoDist=0;
+  if(state.source==='demo')state.pos=routePoint(0);
+  toast('行程已重置');
+});
+$('barBtn').addEventListener('click',()=>{
+  const hidden=document.body.classList.toggle('hidebar');
+  $('barBtn').classList.toggle('on',!hidden);
+  syncBarH();
+  setTimeout(()=>{if(eng)eng.resize();},60);
+});
+/* ---------- 重力感应自动旋转 ----------
+   视口被锁在竖屏（iPhone 开了竖屏锁定、App 锁竖屏）时，按手机实际朝向把整个界面转 90°/270°；
+   视口本身已经跟着转（没锁）就保持原样，不重复转。 */
+const ROT_EL=document.documentElement;
+let rotDeg=0,rotBarWas=null;
+const applyRot=()=>{
+  ROT_EL.classList.toggle('rot90',rotDeg===90);
+  ROT_EL.classList.toggle('rot270',rotDeg===270);
+  const w=window.innerWidth,h=window.innerHeight;
+  ROT_EL.style.setProperty('--rotfit',(w>h?Math.min(1,h/w):1).toFixed(4));
+  /* 旋转后默认收起控制条；转回原方向时恢复原状 */
+  if(rotDeg){
+    if(rotBarWas===null)rotBarWas=document.body.classList.contains('hidebar');
+    document.body.classList.add('hidebar');
+    $('barBtn').classList.remove('on');
+  }else if(rotBarWas!==null){
+    document.body.classList.toggle('hidebar',rotBarWas);
+    $('barBtn').classList.toggle('on',!rotBarWas);
+    rotBarWas=null;
+  }
+  syncBarH();
+  setTimeout(()=>{if(eng)eng.resize();},120);
+};
+const setRot=d=>{if(d===rotDeg)return;rotDeg=d;applyRot();};
+function onOrient(e){
+  const g=e.gamma,b=e.beta;
+  if(typeof g!=='number'||typeof b!=='number')return;
+  /* 视口已经是横的：系统已经跟着转了，不要再转 */
+  if(window.innerWidth>window.innerHeight){setRot(0);return;}
+  /* gamma>0 右边朝下（顶部朝右）→ 界面转 -90°；gamma<0 左边朝下 → 转 +90°；接近竖直且正面朝上 → 原方向 */
+  if(g>55)setRot(270);
+  else if(g<-55)setRot(90);
+  else if(Math.abs(g)<32&&Math.abs(b)>38)setRot(0);
+}
+/* iOS 的 requestPermission 必须在有效手势里调用，pointerdown 不算，得等 touchend/click/pointerup；
+   而且被拒一次不代表永远不行，所以不设 once，失败后下次点按再申请 */
+let motionOn=false,motionTry=0,motionAt=0;
+function enableMotion(){
+  const D=window.DeviceOrientationEvent,M=window.DeviceMotionEvent;
+  if(!D||motionOn||motionTry>=4)return;
+  const now=Date.now();
+  if(now-motionAt<700)return;
+  motionAt=now;motionTry++;
+  const attach=()=>{
+    if(motionOn)return;
+    motionOn=true;
+    window.addEventListener('deviceorientation',onOrient);
+    motionToast('重力感应已开启：手机横过来界面自动转');
+  };
+  /* 加速度计要单独申请，否则 iOS 不发 devicemotion，静止锁零与惯导补速都用不上 */
+  const askAccel=()=>{
+    if(M&&typeof M.requestPermission==='function')M.requestPermission().then(()=>{}).catch(()=>{});
+  };
+  if(typeof D.requestPermission==='function'){
+    D.requestPermission().then(s=>{
+      if(s==='granted'){askAccel();attach();}
+      else toast('未获得运动与方向权限，界面不会自动旋转','warn');
+    }).catch(()=>{});
+  }else{askAccel();attach();}
+}
+/* 刚点出来的提示（比如「先填号码」）不要被这条盖掉 */
+function motionToast(msg){if(Date.now()-toastAt>1500)toast(msg);}
+['touchend','click','pointerup'].forEach(t=>document.addEventListener(t,enableMotion,{passive:true}));
+window.addEventListener('resize',()=>{if(rotDeg)applyRot();});
+window.addEventListener('orientationchange',()=>{if(rotDeg)applyRot();});
+document.addEventListener('keydown',e=>{
+  if(e.key==='ArrowUp'||e.key==='ArrowDown'){
+    e.preventDefault();
+    const d=e.key==='ArrowUp'?5:-5;
+    demoSlider.value=Math.max(0,Math.min(120,+demoSlider.value+d));
+    demoSlider.dispatchEvent(new Event('input'));
+  }
+  if(e.repeat)return;
+  if(e.key==='Escape')closeWallPanel();
+  if(e.key==='g'||e.key==='G'){state.srcManual=true;setSource(state.source==='demo'?'gps':'demo');}
+  if(e.key==='n'||e.key==='N')requestNav();
+  if(e.key==='r'||e.key==='R')$('resetBtn').click();
+});
+
+/* ---------- 车辆模式 ---------- */
+function modeOf(kmh){
+  if(kmh<=25)return{k:'eco',t:'经济模式'};
+  if(kmh<=55)return{k:'sport',t:'运动模式'};
+  return{k:'over',t:'超车模式'};
+}
+let curMode=null;
+function setMode(m){
+  if(m.k===curMode)return;
+  curMode=m.k;
+  $('modePill').className='mode '+m.k;
+  $('modeTxt').textContent=m.t;
+  document.body.dataset.mode=m.k;
+}
+
+/* ---------- 壁纸 ---------- */
+const WALL_KEY='ytdash.wall',WALL_IMG='ytdash.wallimg';
+const WALL_NAMES={neon:'霓虹',aurora:'极光',sunset:'日落',ocean:'深海',carbon:'碳黑',dusk:'暮色'};
+let wallImg=null;
+try{wallImg=localStorage.getItem(WALL_IMG);}catch(e){}
+function setWallImg(data){
+  wallImg=data||null;
+  if(data)document.documentElement.style.setProperty('--wallimg','url("'+data+'")');
+  else document.documentElement.style.removeProperty('--wallimg');
+  try{ if(data)localStorage.setItem(WALL_IMG,data); else localStorage.removeItem(WALL_IMG); }
+  catch(e){ return false; }
+  return true;
+}
+function applyWall(id){
+  if(id==='custom'&&!wallImg)id='neon';
+  if(!WALL_NAMES[id]&&id!=='custom')id='neon';
+  document.documentElement.dataset.wall=id;
+  document.querySelectorAll('#wallGrid .wpsw').forEach(b=>b.classList.toggle('sel',b.dataset.w===id));
+  try{localStorage.setItem(WALL_KEY,id);}catch(e){}
+  return id;
+}
+function closeWallPanel(){
+  $('wallPanel').classList.remove('open');
+  $('wallBtn').classList.remove('on');
+}
+$('wallBtn').addEventListener('click',e=>{
+  e.stopPropagation();
+  const open=$('wallPanel').classList.toggle('open');
+  $('wallBtn').classList.toggle('on',open);
+});
+document.addEventListener('click',e=>{
+  const t=e.target;
+  if(!t||!t.closest)return;
+  if(!t.closest('#wallPanel')&&!t.closest('#wallBtn'))closeWallPanel();
+});
+$('wallGrid').addEventListener('click',e=>{
+  const b=e.target.closest('.wpsw');if(!b)return;
+  applyWall(b.dataset.w);
+  toast('壁纸 · '+WALL_NAMES[b.dataset.w]);
+});
+$('wallReset').addEventListener('click',()=>{
+  setWallImg(null);
+  applyWall('neon');
+  toast('已恢复默认壁纸');
+});
+$('wallUpload').addEventListener('click',()=>$('wallFile').click());
+
+/* iOS 壳才有：手动强制更新（由原生下载服务器上的最新网页并重载） */
+const otaBridge=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.ytdashUpdate;
+if(otaBridge){
+  const b=$('otaBtn');
+  b.hidden=false;
+  b.addEventListener('click',()=>{
+    toast('正在检查更新…');
+    window.__ytdashUpdateResult=function(ok,msg){toast(msg||(ok?'已更新':'更新失败'),ok?'':'warn');};
+    otaBridge.postMessage('force');
+  });
+}
+$('wallFile').addEventListener('change',e=>{
+  const f=e.target.files&&e.target.files[0];
+  e.target.value='';
+  if(!f)return;
+  const rd=new FileReader();
+  rd.onload=()=>{
+    const img=new Image();
+    img.onload=()=>{
+      const sc=Math.min(1,1600/Math.max(img.width,img.height));
+      const c=document.createElement('canvas');
+      c.width=Math.max(1,Math.round(img.width*sc));
+      c.height=Math.max(1,Math.round(img.height*sc));
+      c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+      const saved=setWallImg(c.toDataURL('image/jpeg',.82));
+      applyWall('custom');
+      closeWallPanel();
+      toast(saved?'壁纸已更换':'壁纸已更换(图片过大,仅本次有效)');
+    };
+    img.onerror=()=>toast('图片无法读取','err');
+    img.src=rd.result;
+  };
+  rd.onerror=()=>toast('图片读取失败','err');
+  rd.readAsDataURL(f);
+});
+
+/* ---------- 小牛云端数据 ---------- */
+const CLOUD_STORE='ytdash.cloud';
+const cloud={on:false,url:'',key:'',sn:'',defSn:'',vehicles:[],status:'off',err:'',data:null,job:null,timer:null,mock:false};
+let cloudPref=false;
+try{
+  const s=JSON.parse(localStorage.getItem(CLOUD_STORE)||'{}');
+  if(typeof s.url==='string')cloud.url=s.url;
+  if(typeof s.key==='string')cloud.key=s.key;
+  if(typeof s.sn==='string')cloud.sn=s.sn;
+  if(typeof s.on==='boolean'){cloud.on=s.on;cloudPref=true;}
+}catch(e){}
+function cloudSave(){
+  try{localStorage.setItem(CLOUD_STORE,JSON.stringify({url:cloud.url,key:cloud.key,sn:cloud.sn,on:cloud.on}));}catch(e){}
+}
+const cloudBase=()=>(cloud.url||CLOUD_URL||'').replace(/\/+$/,'');
+async function cloudGet(path){
+  const k=cloud.key||CLOUD_KEY;
+  const res=await fetch(cloudBase()+path,{headers:k?{'X-API-Key':k}:{},cache:'no-store'});
+  let j=null;
+  try{j=await res.json();}catch(e){}
+  if(!res.ok||!j||j.ok===false)throw new Error((j&&j.error)||('HTTP '+res.status));
+  return j;
+}
+function cloudApply(d){
+  cloud.data=d;
+  cloud.err='';
+  if(d&&d.mock)cloud.mock=true;
+  /* 车辆上报的车速同样用来学习车头方向轴，否则云端模式下惯导辅助无从启用 */
+  if(d&&typeof d.speed==='number'&&state.source==='cloud')imuLearn(d.speed);
+  const has=!!d&&d.lat!==null&&d.lng!==null;
+  $('vehOpt').disabled=!has;
+  if(eng)eng.setVeh(has?cloudGcj(d):null);
+  /* 本机定位不可用（无能力或被拒绝）时，直接用车辆上报的位置 */
+  if(has&&(!navigator.geolocation||state.gpsDenied)&&!state.srcManual&&state.source==='demo')setSource('cloud');
+  p2Render();
+  if(page===2)cloudExtras(false);
+}
+/* ---------- 第二页：车辆切换 + 其余车辆信息 ---------- */
+let page=1;
+const cloudX={trips:null,health:null,at:0,job:null};
+const esc=s=>String(s===null||s===undefined?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dash=v=>v===null||v===undefined||v===''?'--':String(v);
+const yn=v=>v===null||v===undefined||v===''?'--':(v===true||v===1||v==='1'||v==='true'||v==='on'?'有':(v===false||v===0||v==='0'||v==='false'||v==='off'?'无':String(v)));
+const pad2=n=>String(n).padStart(2,'0');
+function fmtWhen(ts){
+  if(!ts)return '--';
+  const d=new Date(ts);
+  return pad2(d.getMonth()+1)+'-'+pad2(d.getDate())+' '+pad2(d.getHours())+':'+pad2(d.getMinutes());
+}
+const TIRE_FLAG={power_low:'电量低',pressure_low:'气压低',pressure_high:'气压高',temperature_low:'温度低',temperature_high:'温度高',leak:'漏气',communication_failure:'通信故障'};
+const TEMP_DESC={overcooled:'过冷',normal:'正常',overheated:'过热',overheat:'过热',cold:'偏冷',hot:'偏热'};
+function tireStatus(st){
+  if(!st)return '--';
+  if(typeof st==='string')return st;
+  const on=Object.keys(st).filter(k=>st[k]&&TIRE_FLAG[k]).map(k=>TIRE_FLAG[k]);
+  const base=st.connected?'已连接':(st.paired?'已配对':'未连接');
+  return on.length?base+' · '+on.join('/'):base;
+}
+/* 取不到的字段（--）直接不显示；整张卡没有可显示内容时隐藏 */
+function kvHtml(rows){
+  let h='';
+  for(const r of rows)if(r[1]!=='--')h+='<dt>'+esc(r[0])+'</dt><dd>'+esc(r[1])+'</dd>';
+  return h?'<dl class="kv">'+h+'</dl>':'';
+}
+function setSub(id,v){const el=$(id);if(el&&el.textContent!==v)el.textContent=v;}
+function setBody(id,html){const el=$(id);if(el&&el.dataset.h!==html){el.dataset.h=html;el.innerHTML=html;}}
+function setCard(id,html){
+  setBody(id,html);
+  const card=$(id)&&$(id).closest('.p2card');
+  if(card)card.hidden=!/(<dt|class="triprow|class="flagrow)/.test(html);
+}
+/* 车辆切换：列表来自 /api/status，放在第二页 */
+function vehListRender(){
+  const box=$('p2VehList'),list=cloud.vehicles;
+  if(!box)return;
+  if(cloud.sn&&!list.some(v=>v.sn===cloud.sn))cloud.sn='';
+  const cur=cloud.sn||cloud.defSn||(list[0]&&list[0].sn)||'';
+  box.textContent='';
+  for(const v of list){
+    const b=document.createElement('button');
+    b.className='vehbtn'+(v.sn===cur?' sel':'');
+    b.dataset.sn=v.sn;
+    b.disabled=!cloud.on;
+    const n=document.createElement('span');n.textContent=v.name||v.sn;
+    const s=document.createElement('small');s.textContent=v.sn.slice(-4);
+    b.title=v.sn+(v.type?' · '+v.type:'');
+    b.append(n,s);
+    box.appendChild(b);
+  }
+  if(!list.length){
+    const p=document.createElement('div');
+    p.className='empty';
+    p.textContent=cloud.on?'账号下没有车辆':'云端未开启';
+    box.appendChild(p);
+  }
+}
+function setVehicle(sn){
+  if(cloud.sn===sn)return;
+  cloud.sn=sn;cloudSave();
+  cloud.data=null;cloudX.trips=null;cloudX.health=null;cloudX.at=0;
+  vehListRender();
+  if(cloud.on){cloudPoll();cloudExtras(true);}
+}
+/* 行程与电池健康：只在第二页需要，60 秒内不重复请求 */
+function cloudExtras(force){
+  if(!cloud.on)return Promise.resolve();
+  if(cloudX.job)return cloudX.job;
+  if(!force&&cloudX.at&&Date.now()-cloudX.at<300000)return Promise.resolve();
+  const q=cloud.sn?'sn='+encodeURIComponent(cloud.sn):'';
+  cloudX.job=(async()=>{
+    const [t,h]=await Promise.allSettled([
+      cloudGet('/api/trips?limit=10'+(q?'&'+q:'')),
+      cloudGet('/api/health'+(q?'?'+q:''))
+    ]);
+    if(t.status==='fulfilled'&&Array.isArray(t.value.data))cloudX.trips=t.value.data;
+    if(h.status==='fulfilled')cloudX.health=h.value.data||null;
+    cloudX.at=Date.now();
+    p2Render();
+  })().finally(()=>{cloudX.job=null;});
+  return cloudX.job;
+}
+function p2Render(){
+  const d=cloud.data;
+  vehListRender();
+  setSub('p2VehSub',d?dash(d.type):'');
+  setSub('p2BatSub',d&&d.soc!==null&&d.soc!==undefined?d.soc+'%':'--');
+  setSub('p2TripSub',cloudX.trips?cloudX.trips.length+' 条':'');
+  setSub('p2StatSub',d?(d.connected?'在线':'离线'):'');
+  setSub('p2TireSub',d&&d.tire&&d.tire.connected?'已连接':'--');
+  setSub('p2ProfSub',d?dash(d.firmware):'');
+  if(!d){
+    const msg=!cloud.on?'云端未开启':cloud.status==='error'?'云端连接失败':'等待数据…';
+    for(const id of ['p2Bat','p2Trips','p2Stat','p2Tire','p2Prof'])setCard(id,'<div class="empty">'+esc(msg)+'</div>');
+    return;
+  }
+  /* 电池：细节 + 健康记录 */
+  const b=d.battery||{},A=cloudX.health&&cloudX.health.batteries&&cloudX.health.batteries.compartmentA||null;
+  let bh=kvHtml([
+    ['电量',d.soc!==null&&d.soc!==undefined?d.soc+'%':'--'],
+    ['温度',d.batteryTemp!==null&&d.batteryTemp!==undefined?Math.round(d.batteryTemp)+'°C'+(d.batteryTempDesc?' '+(TEMP_DESC[d.batteryTempDesc]||d.batteryTempDesc):''):'--'],
+    ['充电次数',b.chargedTimes!==null&&b.chargedTimes!==undefined?b.chargedTimes+' 次':'--'],
+    ['今日耗电',dash(b.energyToday)],
+    ['电池健康度',b.gradeBattery===null||b.gradeBattery===undefined||b.gradeBattery===''?'--':(isFinite(Number(b.gradeBattery))?Number(b.gradeBattery)+'%':String(b.gradeBattery))],
+    ['中控电池',d.centreCtrlBattery!==null&&d.centreCtrlBattery!==undefined?d.centreCtrlBattery+'%':'--'],
+    ['BMS',dash(b.bmsId)]
+  ]);
+  const recs=A&&Array.isArray(A.healthRecords)?A.healthRecords:[];
+  const faults=A&&Array.isArray(A.faults)?A.faults:[];
+  if(recs.length){
+    bh+='<div class="triprow head"><span>健康记录</span><span>结果</span><span>次数</span><span>时间</span></div>';
+    for(const r of recs.slice(0,4))bh+='<div class="triprow"><span>'+esc(dash(r.name))+'</span><span>'+esc(dash(r.result))+'</span><span>'+esc(dash(r.chargeCount))+'</span><span>'+esc(fmtWhen(r.time))+'</span></div>';
+  }
+  if(faults.length)bh+='<div class="empty">故障：'+esc(faults.map(f=>typeof f==='string'?f:JSON.stringify(f)).join('、'))+'</div>';
+  else if(A)bh+='<div class="empty">电池无故障告警</div>';
+  setCard('p2Bat',bh);
+  /* 行程记录 */
+  const tr=cloudX.trips;
+  if(!tr)setCard('p2Trips','<div class="empty">加载中…</div>');
+  else if(!tr.length)setCard('p2Trips','<div class="empty">暂无行程</div>');
+  else{
+    let th='<div class="triprow head"><span>开始时间</span><span>距离</span><span>时长</span><span>均速</span></div>';
+    for(const x of tr){
+      const dist=x.distance===null||x.distance===undefined?'--':dispDist(x.distance).toFixed(1)+' '+distUnit();
+      const spd=x.avgSpeed===null||x.avgSpeed===undefined?'--':Math.round(dispSpd(x.avgSpeed));
+      const when=x.ongoing?'进行中 '+fmtWhen(x.startTs).slice(6):fmtWhen(x.startTs);
+      th+='<div class="triprow'+(x.ongoing?' live':'')+'"><span>'+esc(when)+'</span><span>'+esc(dist)+'</span><span>'+esc(x.ridingTime?fmtTime(x.ridingTime):'--')+'</span><span>'+esc(spd)+'</span></div>';
+    }
+    setCard('p2Trips',th);
+  }
+  /* 状态明细 */
+  const s=d.status||{};
+  let sh='';
+  for(const f of [['报警音',s.alarmSound],['坐垫锁',s.seatLock],['电池仓锁',s.batteryLock],['记录仪',s.dashCam],['低功耗',s.lowPower]]){
+    sh+='<div class="flagrow'+(f[1]?' on':'')+'"><span>'+f[0]+'</span><i>'+(f[1]?'开':'关')+'</i></div>';
+  }
+  sh+=kvHtml([
+    ['骑行模式',dash(s.cyclingModel)],
+    ['震动值',dash(s.shaking)],
+    ['大灯',dash(s.headLight)],
+    ['记录仪异常',s.dashCamAbnormal?'有':'无'],
+    ['车辆在线',d.connected?'在线':'离线']
+  ]);
+  setCard('p2Stat',sh);
+  /* 胎压 */
+  const t=d.tire;
+  if(!t)setCard('p2Tire','<div class="empty">无胎压数据</div>');
+  else if(!t.connected&&!t.front.pressure&&!t.back.pressure)setCard('p2Tire','<div class="empty">未安装胎压监测</div>');
+  else setCard('p2Tire',kvHtml([
+    ['前轮压力',t.front.pressure===null||t.front.pressure===undefined?'--':t.front.pressure+' bar'],
+    ['后轮压力',t.back.pressure===null||t.back.pressure===undefined?'--':t.back.pressure+' bar'],
+    ['前轮状态',tireStatus(t.front.status)],
+    ['后轮状态',tireStatus(t.back.status)]
+  ]));
+  /* 车辆档案 */
+  const p=d.profile||{};
+  setCard('p2Prof',kvHtml([
+    ['绑定天数',p.bindDays===null||p.bindDays===undefined?'--':p.bindDays+' 天'],
+    ['车型',dash(p.scooterType)],
+    ['版本',dash(p.version)],
+    ['颜色',dash(p.color)],
+    ['电池容量',!p.batteryCapacity||p.batteryCapacity==='0'?'--':p.batteryCapacity],
+    ['能量回收',yn(p.energyRecovery)],
+    ['定速巡航',yn(p.cruiseControl)],
+    ['零启动',yn(p.noZeroStart)],
+    ['速度单位',dash(p.speedUnit)],
+    ['智能钥匙',yn(p.smartKey)],
+    ['自动 OTA',yn(p.autoOta)],
+    ['固件',dash(d.firmware)],
+    ['BMS 固件',dash(p.bmsFirmware)],
+    ['城市',dash(p.city)],
+    ['车牌',dash(p.license)]
+  ]));
+}
+/* 顶栏左侧：车辆状态小图标，亮=开 / 暗=关 */
+function vstatRender(){
+  const box=$('vstat'),d=cloud.data;
+  const show=!!(cloud.on&&d&&d.status);
+  if(box.hidden===show)box.hidden=!show;
+  if(!show)return;
+  const set=(id,on,tip,cls)=>{
+    const el=$(id);
+    if(!el)return;
+    const v=on?'1':'0';
+    if(el.dataset.on!==v)el.dataset.on=v;
+    if(el.title!==tip)el.title=tip;
+    const c='vs'+(cls?' '+cls:'');
+    if(el.className!==c)el.className=c;
+  };
+  set('vsChg',d.charging,'充电：'+(d.charging?'充电中':'未充电'),d.charging?'warn':'');
+  set('vsAcc',d.accOn,'通电：'+(d.accOn?'已通电':'未通电'));
+  set('vsLock',d.locked,'锁车：'+(d.locked?'已锁':'未锁')+'（接口 lockStatus='+dash(d.lockStatus)+'，含义待与 App 核对）');
+  set('vsFort',d.fortification,'设防：'+(d.fortification?'已设防':'未设防'));
+}
+/* 顶栏右侧：车辆自身的 GPS / 移动网络信号 */
+function sigBars(v,kind){
+  if(v===null||v===undefined)return null;
+  if(kind==='gps'&&v<=5)return Math.max(0,Math.min(4,Math.round(v)));
+  if(kind==='gsm'&&v===99)return null;
+  if(kind==='gsm'&&v<=31)return v>=20?4:v>=15?3:v>=10?2:v>=5?1:0;
+  return v>=80?4:v>=60?3:v>=40?2:v>=20?1:0;
+}
+function vsigRender(){
+  const sg=cloud.on&&cloud.data&&cloud.data.signal;
+  const g=$('vehGpsSig'),m=$('vehGsmSig'),grp=$('vehSigs');
+  const gb=sg?sigBars(sg.gps,'gps'):null,mb=sg?sigBars(sg.gsm,'gsm'):null;
+  const gh=gb===null,mh=mb===null;
+  if(g.hidden!==gh)g.hidden=gh;
+  if(m.hidden!==mh)m.hidden=mh;
+  if(grp&&grp.hidden!==(gh&&mh))grp.hidden=gh&&mh;
+  if(!gh)setSig('vehGpsSig',gb>=3?'ok':'bad',false,
+    '车辆 GPS：'+dash(sg.gps)+(sg.hdop!==null&&sg.hdop!==undefined?' · HDOP '+sg.hdop:'')+(sg.locationType!==null&&sg.locationType!==undefined?' · 定位方式 '+sg.locationType:''));
+  if(!mh)setSig('vehGsmSig',mb>=3?'ok':'bad',false,'车辆网络：'+dash(sg.gsm));
+}
+/* 页码切换：点顶栏中间的小横条、左右滑动、方向键 */
+function setPage(n){
+  n=n===2?2:1;
+  if(page===n)return;
+  page=n;
+  closeWallPanel();
+  $('page1').hidden=n!==1;
+  $('page2').hidden=n!==2;
+  document.querySelectorAll('#pageDots button').forEach(b=>b.classList.toggle('sel',Number(b.dataset.p)===n));
+  if(n===2){p2Render();cloudExtras(false);}
+  else if(eng){eng.resize();setTimeout(()=>{if(eng)eng.resize();},80);}
+}
+async function cloudProbe(){
+  try{
+    const j=await cloudGet('/api/status');
+    cloud.mock=!!j.mock;
+    cloud.status=j.configured?'connecting':'unconfigured';
+    if(!j.configured)cloud.err='';
+    cloud.vehicles=Array.isArray(j.vehicles)?j.vehicles:[];
+    cloud.defSn=typeof j.sn==='string'?j.sn:'';
+    vehListRender();
+    return j;
+  }catch(e){
+    cloud.status='error';cloud.err=e.message;
+    return null;
+  }
+}
+function cloudPoll(){
+  if(!cloud.on||cloud.job||document.hidden)return Promise.resolve();
+  cloud.job=(async()=>{
+    try{
+      const j=await cloudGet('/api/vehicle'+(cloud.sn?'?sn='+encodeURIComponent(cloud.sn):''));
+      cloudApply(j.data);
+      cloud.status='ok';
+    }catch(e){
+      cloud.err=e.message;
+      cloud.status=/未配置/.test(e.message)?'unconfigured':'error';
+    }finally{cloud.job=null;}
+  })();
+  return cloud.job;
+}
+function setCloudOn(on){
+  cloud.on=on;
+  document.querySelectorAll('#cloudSeg button').forEach(b=>b.classList.toggle('sel',(b.dataset.c==='on')===on));
+  clearInterval(cloud.timer);
+  if(!on){
+    cloud.status='off';cloud.err='';cloud.data=null;
+    cloudX.trips=null;cloudX.health=null;cloudX.at=0;
+    $('vehOpt').disabled=true;
+    if($('destSel').value==='veh')$('destSel').value='start';
+    if(eng)eng.setVeh(null);
+    p2Render();
+    return;
+  }
+  cloud.status='connecting';
+  cloudProbe().then(()=>{cloudPoll();if(page===2)cloudExtras(true);});
+  cloud.timer=setInterval(cloudPoll,10000);
+}
+function fmtAgo(ms){
+  const m=Math.floor(ms/60000);
+  if(m<1)return '刚刚';
+  if(m<60)return m+' 分钟前';
+  const h=Math.floor(m/60);
+  if(h<24)return h+' 小时前';
+  return Math.floor(h/24)+' 天前';
+}
+function cloudRender(){
+  const card=$('cloudCard'),d=cloud.data;
+  const age=d&&d.infoTs?Date.now()-d.infoTs:null;
+  const stale=age!==null&&age>600000;
+  let cls='off',blink=false,tip='云端：未开启';
+  if(cloud.on){
+    if(cloud.status==='unconfigured'){cls='warn';tip='云端：未配置小牛账号';}
+    else if(cloud.status==='error'){cls='bad';blink=true;tip='云端：连接失败';}
+    else if(!d){cls='warn';blink=true;tip='云端：连接中';}
+    else if(stale){cls='warn';tip='云端：数据过期';}
+    else{cls='ok';tip='云端：在线'+(cloud.mock?'（模拟数据）':'');}
+  }
+  setSig('cloudPill',cls,blink,tip);
+  vstatRender();
+  vsigRender();
+  if(card.hidden===cloud.on)card.hidden=!cloud.on;
+  if(!cloud.on)return;
+  const set=(id,v)=>{const el=$(id);if(el.textContent!==v)el.textContent=v;};
+  set('cTemp',d&&d.batteryTemp!==null&&d.batteryTemp!==undefined?String(Math.round(d.batteryTemp)):'--');
+  set('cRange',d&&d.range!==null?String(Math.round(dispDist(d.range))):'--');
+  set('cOdo',d&&d.odometer!==null?String(Math.round(dispDist(d.odometer))):'--');
+  set('cStat',!d?'--':age!==null?fmtAgo(age):'刚刚');
+  set('cStatSub',!d?'--':d.connected?'在线':'离线');
+}
+$('cloudSeg').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  cloud.url=$('cloudUrl').value.trim();
+  cloud.key=$('cloudKey').value.trim();
+  setCloudOn(b.dataset.c==='on');
+  cloudSave();
+});
+$('cloudUrl').addEventListener('change',()=>{
+  cloud.url=$('cloudUrl').value.trim();
+  cloudSave();
+  if(cloud.on){cloud.data=null;cloudProbe().then(()=>cloudPoll());}
+});
+$('cloudKey').addEventListener('change',()=>{
+  cloud.key=$('cloudKey').value.trim();
+  cloudSave();
+  if(cloud.on){cloud.data=null;cloudProbe().then(()=>cloudPoll());}
+});
+$('p2VehList').addEventListener('click',e=>{
+  const b=e.target.closest('.vehbtn');
+  if(b&&!b.disabled)setVehicle(b.dataset.sn);
+});
+$('pageDots').addEventListener('click',e=>{
+  const b=e.target.closest('button');
+  if(b)setPage(Number(b.dataset.p));
+});
+/* 左右滑动切换页面；控制条、地图、壁纸面板内不响应 */
+let swX=0,swY=0,swOk=false;
+document.addEventListener('touchstart',e=>{
+  const t=e.target;
+  swOk=!(t.closest&&t.closest('#bar,.dock,.wallpanel,#miniWrap,input,select,textarea'));
+  const p=e.changedTouches[0];swX=p.clientX;swY=p.clientY;
+},{passive:true});
+document.addEventListener('touchend',e=>{
+  if(!swOk)return;
+  const p=e.changedTouches[0],dx=p.clientX-swX,dy=p.clientY-swY;
+  if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.6)setPage(dx<0?2:1);
+},{passive:true});
+/* 首页样式切换：双击首页空白处（地图、天气牌、控件除外）。
+   不用上下滑动——竖屏要滚动页面、地图要拖动，滑动手势会互相抢 */
+let htT=0,htX=0,htY=0,htOk=false,htLast=0;
+const HOME_BLOCK='#miniWrap,#wx,#bar,.dock,.wallpanel,button,input,select,textarea,a';
+function homeCycle(){
+  if(Date.now()-htLast<500)return;
+  htLast=Date.now();
+  const i=HOMES.indexOf(document.body.dataset.home);
+  const v=HOMES[(i+1)%HOMES.length];
+  setHome(v);
+  toast('首页样式 · '+HOME_NAME[v]);
+}
+document.addEventListener('touchstart',e=>{
+  const t=e.target;
+  htOk=!!(t.closest&&t.closest('#page1'))&&!t.closest(HOME_BLOCK);
+  const p=e.changedTouches[0];htX=p.clientX;htY=p.clientY;
+},{passive:true});
+document.addEventListener('touchend',e=>{
+  if(!htOk)return;
+  const p=e.changedTouches[0];
+  if(Math.abs(p.clientX-htX)>24||Math.abs(p.clientY-htY)>24)return;
+  const now=Date.now();
+  if(now-htT<320){htT=0;homeCycle();}else htT=now;
+},{passive:true});
+document.addEventListener('dblclick',e=>{
+  const t=e.target;
+  if(!(t.closest&&t.closest('#page1'))||t.closest(HOME_BLOCK))return;
+  homeCycle();
+});
+document.addEventListener('keydown',e=>{
+  if(e.target&&/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
+  if(e.key==='ArrowRight')setPage(2);
+  else if(e.key==='ArrowLeft')setPage(1);
+});
+$('cloudRef').addEventListener('click',()=>{
+  if(!cloud.on){toast('云端未开启','warn');return;}
+  cloudPoll().then(()=>{
+    if(cloud.status==='ok')toast('云端数据已刷新');
+    else toast('云端刷新失败: '+(cloud.err||cloud.status),'warn');
+  });
+});
+
+/* ---------- 惯导补速：GPS 丢失（隧道/高架）时用加速度计短时推算车速 ---------- */
+const IMU_TAU=25;   // 推算车速的衰减时间常数（秒），防止积分漂移发散
+const IMU_STILL_A=.2;     // 线性加速度幅值低于此值视为「没动」（m/s²）
+const IMU_STILL_MS=1500;  // 连续不动多久才认定已停车
+const IMU_LOCK_MAX=10;    // 只在报告车速本身很低时才允许锁零，匀速巡航不会被误判
+const IMU_BRIDGE_MAX=8;   // 两次上报之间惯导修正的最大幅度（km/h），误差有上限
+const imu={on:false,drive:false,last:0,hasG:false,gx:0,gy:0,gz:0,
+  v:0,dx:0,dy:0,prev:null,anchor:null,still:0,lock:false,bridge:false,
+  n:0,sa:0,sb:0,saa:0,sbb:0,say:0,sby:0,syy:0,axis:null,sign:1};
+function imuReset(){
+  imu.v=0;imu.dx=0;imu.dy=0;imu.prev=null;imu.drive=false;imu.anchor=null;imu.still=0;
+  imu.n=0;imu.sa=imu.sb=imu.saa=imu.sbb=imu.say=imu.sby=imu.syy=0;
+  imu.axis=null;imu.sign=1;
+}
+/* 每次拿到 GPS 车速：重新锚定推算值，并用「积分加速度 → 车速变化」的拟合度学习车头方向轴 */
+function imuLearn(spd){
+  if(imu.on&&imu.prev!==null&&(imu.dx||imu.dy)){
+    const dv=(spd-imu.prev)/3.6;
+    if(Math.abs(dv)>=0.4){
+      const k=.97;   // 指数遗忘，支架挪动后能重新适应
+      imu.n=imu.n*k+1;
+      imu.sa=imu.sa*k+imu.dx;imu.sb=imu.sb*k+imu.dy;
+      imu.saa=imu.saa*k+imu.dx*imu.dx;imu.sbb=imu.sbb*k+imu.dy*imu.dy;
+      imu.say=imu.say*k+imu.dx*dv;imu.sby=imu.sby*k+imu.dy*dv;
+      imu.syy=imu.syy*k+dv*dv;
+      if(imu.n>=8&&imu.syy>1e-6){
+        // 不过原点，避免「加速度恒定」时方差退化导致相关系数算成 0
+        const r2a=imu.saa>1e-6?imu.say*imu.say/(imu.saa*imu.syy):0;
+        const r2b=imu.sbb>1e-6?imu.sby*imu.sby/(imu.sbb*imu.syy):0;
+        const useA=r2a>=r2b;
+        const r2=useA?r2a:r2b;
+        const beta=useA?imu.say/imu.saa:imu.sby/imu.sbb;   // 期望接近 ±1
+        if(r2>=.4&&Math.abs(beta)>=.5&&Math.abs(beta)<=2){
+          imu.axis=useA?0:1;imu.sign=beta>0?1:-1;
+        }
+      }
+    }
+  }
+  imu.prev=spd;imu.dx=0;imu.dy=0;imu.v=spd;imu.anchor=spd;
+}
+function onMotion(e){
+  const now=performance.now();
+  let ax=0,ay=0,ok=false,lin=0;
+  const a=e.acceleration;
+  if(a&&(a.x!==null||a.y!==null)){ax=a.x||0;ay=a.y||0;ok=true;lin=Math.hypot(ax,ay,a.z||0);}
+  else{
+    const g=e.accelerationIncludingGravity;
+    if(g&&(g.x!==null||g.y!==null)){
+      const gx=g.x||0,gy=g.y||0,gz=g.z||0;
+      if(!imu.hasG){imu.gx=gx;imu.gy=gy;imu.gz=gz;imu.hasG=true;}
+      imu.gx+=(gx-imu.gx)*.12;imu.gy+=(gy-imu.gy)*.12;imu.gz+=(gz-imu.gz)*.12;
+      ax=gx-imu.gx;ay=gy-imu.gy;ok=true;
+      lin=Math.hypot(gx-imu.gx,gy-imu.gy,gz-imu.gz);
+    }
+  }
+  if(!ok)return;
+  const dt=imu.last?Math.min((now-imu.last)/1000,.25):0;
+  imu.last=now;imu.on=true;
+  if(dt<=0)return;
+  imu.dx+=ax*dt;imu.dy+=ay*dt;
+  imu.still=lin<IMU_STILL_A?imu.still+dt*1000:0;
+  if(imu.axis!==null){
+    const f=(imu.axis===0?ax:ay)*imu.sign;
+    imu.v=Math.max(0,Math.min(130,imu.v+f*dt*3.6));
+    if(imu.drive)imu.v*=Math.exp(-dt/IMU_TAU);
+  }
+}
+/* 两次上报之间的辅助：停车时锁零（消除 GPS 漂移），行驶中用惯导把车速变化补上 */
+function imuAssist(target){
+  imu.lock=false;imu.bridge=false;
+  if(!imu.on)return target;
+  if(performance.now()-imu.last>600)imu.still=0;   // 传感器停发数据时不能算静止
+  if(imu.still>=IMU_STILL_MS){
+    if(target<IMU_LOCK_MAX){imu.lock=true;return 0;}
+    return target;
+  }
+  if(imu.drive||imu.axis===null||imu.anchor===null)return target;
+  const dev=Math.max(-IMU_BRIDGE_MAX,Math.min(IMU_BRIDGE_MAX,imu.v-imu.anchor));
+  if(Math.abs(dev)>=.5)imu.bridge=true;
+  return Math.max(0,target+dev);
+}
+if(window.DeviceMotionEvent)window.addEventListener('devicemotion',onMotion,{passive:true});
+
+/* ---------- 实时天气：Open-Meteo 公共数据（免密钥），中转服务可兜底 ---------- */
+const WX_STORE='ytdash.wx';
+const WX_URL='https://api.open-meteo.com/v1/forecast';
+const WX_ICONS={
+  sun:'<circle cx="12" cy="12" r="4.6" fill="currentColor"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 1.8v2.6M12 19.6v2.6M4.8 4.8l1.9 1.9M17.3 17.3l1.9 1.9M1.8 12h2.6M19.6 12h2.6M4.8 19.2l1.9-1.9M17.3 6.7l1.9-1.9"/></g>',
+  moon:'<path d="M20.5 14.6A8.6 8.6 0 0 1 9.4 3.5a8.6 8.6 0 1 0 11.1 11.1z" fill="currentColor"/>',
+  partly:'<circle cx="8.2" cy="7.4" r="3.4" fill="#fbbf24"/><path d="M9.4 19h8a3.9 3.9 0 0 0 .4-7.78 5.4 5.4 0 0 0-10.4 1.5A3.6 3.6 0 0 0 9.4 19z" fill="currentColor"/>',
+  cloud:'<path d="M7.5 19h9.2a4.3 4.3 0 0 0 .5-8.57 6 6 0 0 0-11.6 1.47A4 4 0 0 0 7.5 19z" fill="currentColor"/>',
+  fog:'<g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8h16M6.5 12h13M4 16h12"/></g>',
+  rain:'<path d="M7.5 15h9.2a4.3 4.3 0 0 0 .5-8.57 6 6 0 0 0-11.6 1.47A4 4 0 0 0 7.5 15z" fill="currentColor"/><g stroke="#60a5fa" stroke-width="2" stroke-linecap="round"><path d="M8.6 18l-1 3M12.6 18l-1 3M16.6 18l-1 3"/></g>',
+  snow:'<path d="M7.5 15h9.2a4.3 4.3 0 0 0 .5-8.57 6 6 0 0 0-11.6 1.47A4 4 0 0 0 7.5 15z" fill="currentColor"/><g fill="#a5f3fc"><circle cx="8.4" cy="19.2" r="1.4"/><circle cx="12.4" cy="20.6" r="1.4"/><circle cx="16.4" cy="19.2" r="1.4"/></g>',
+  thunder:'<path d="M7.5 13.5h9.2a4.3 4.3 0 0 0 .5-8.57A6 6 0 0 0 5.6 6.4a4 4 0 0 0 1.9 7.1z" fill="currentColor"/><path d="M13.2 12.5l-3.6 5.2h2.7l-1.3 4.8 4.9-6.6h-2.7l1.5-3.4z" fill="#fbbf24"/>'
+};
+const WX_MAP={
+  0:['sun','晴'],1:['partly','晴间多云'],2:['partly','多云'],3:['cloud','阴'],
+  45:['fog','雾'],48:['fog','雾凇'],
+  51:['rain','毛毛雨'],53:['rain','毛毛雨'],55:['rain','毛毛雨'],56:['rain','冻毛毛雨'],57:['rain','冻毛毛雨'],
+  61:['rain','小雨'],63:['rain','中雨'],65:['rain','大雨'],66:['rain','冻雨'],67:['rain','冻雨'],
+  71:['snow','小雪'],73:['snow','中雪'],75:['snow','大雪'],77:['snow','雪粒'],
+  80:['rain','阵雨'],81:['rain','强阵雨'],82:['rain','暴雨'],
+  85:['snow','阵雪'],86:['snow','强阵雪'],
+  95:['thunder','雷阵雨'],96:['thunder','雷暴伴冰雹'],99:['thunder','雷暴伴冰雹']
+};
+function wxInfo(code,day){
+  const m=WX_MAP[code]||['cloud','--'];
+  let k=m[0];
+  if(!day&&(k==='sun'||k==='partly'))k=code===0?'moon':'cloud';
+  return {k,t:m[1]};
+}
+const wx={d:null,err:'',pos:null,job:null};
+try{const s=JSON.parse(localStorage.getItem(WX_STORE)||'null');if(s&&s.d){wx.d=s.d;wx.pos=s.pos||null;}}catch(e){}
+function wxSave(){try{localStorage.setItem(WX_STORE,JSON.stringify({d:wx.d,pos:wx.pos}));}catch(e){}}
+function wxHere(){
+  if(state.pos)return{lat:state.pos.lat,lng:state.pos.lng};
+  const v=cloud.data;
+  if(v&&v.lat!==null&&v.lng!==null)return{lat:v.lat,lng:v.lng};
+  return wx.pos||{lat:31.2304,lng:121.4737};
+}
+function wxFetch(){
+  if(wx.job)return wx.job;
+  const p=wxHere();
+  const q='latitude='+p.lat.toFixed(3)+'&longitude='+p.lng.toFixed(3);
+  const qRelay='lat='+p.lat.toFixed(3)+'&lng='+p.lng.toFixed(3);
+  wx.job=(async()=>{
+    try{
+      let d=null;
+      try{
+        const r=await fetch(WX_URL+'?'+q+'&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,is_day&timezone=auto',{cache:'no-store'});
+        if(!r.ok)throw new Error('HTTP '+r.status);
+        const c=(await r.json()).current;
+        if(c)d={temp:c.temperature_2m,feel:c.apparent_temperature,humidity:c.relative_humidity_2m,code:c.weather_code,wind:c.wind_speed_10m,day:c.is_day,at:Date.now()};
+      }catch(e){
+        d=(await cloudGet('/api/weather?'+qRelay)).data;
+      }
+      if(!d)throw new Error('无天气数据');
+      wx.d=d;wx.pos={lat:p.lat,lng:p.lng};wx.err='';wxSave();
+    }catch(e){
+      wx.err=e.message||'网络错误';
+    }finally{wx.job=null;wxRender();}
+  })();
+  return wx.job;
+}
+function wxTick(){
+  if(document.hidden)return;
+  const p=wxHere();
+  const old=!wx.d||Date.now()-wx.d.at>15*60000;
+  const moved=!!wx.pos&&haversine([wx.pos.lat,wx.pos.lng],[p.lat,p.lng])>10000;
+  if(old||moved)wxFetch();
+}
+let wxKey='';
+function wxRender(){
+  const d=wx.d;
+  const stale=!!d&&Date.now()-d.at>60*60000;
+  const key=d?[d.code,d.temp,d.day,stale?1:0].join('|'):'x'+(wx.err||'');
+  if(key===wxKey)return;
+  wxKey=key;
+  const el=$('wx');
+  if(!d){
+    el.classList.add('off');
+    $('wxIcon').innerHTML=WX_ICONS.cloud;
+    $('wxTemp').textContent='--°';
+    $('wxDesc').textContent=wx.err?'天气不可用':'天气获取中';
+    $('wxSub').textContent=wx.err?'点按重试':'';
+    return;
+  }
+  const i=wxInfo(d.code,d.day);
+  el.classList.toggle('off',stale);
+  $('wxIcon').innerHTML=WX_ICONS[i.k]||WX_ICONS.cloud;
+  $('wxTemp').textContent=Math.round(d.temp)+'°';
+  $('wxDesc').textContent=i.t;
+  $('wxSub').textContent='体感 '+Math.round(d.feel)+'° · 湿度 '+Math.round(d.humidity)+'%'+(stale?' · '+fmtAgo(d.at):'');
+}
+$('page1').addEventListener('click',e=>{
+  if(!e.target.closest('#wx'))return;
+  wxFetch().then(()=>toast(wx.err?'天气刷新失败: '+wx.err:'天气已更新',wx.err?'warn':''));
+});
+
+/* ---------- 车辆电池卡（左栏顶部，数据来自云端） ---------- */
+function vehBatRender(){
+  const d=cloud.data;
+  const soc=d&&typeof d.soc==='number'?Math.max(0,Math.min(100,d.soc)):null;
+  const set=(id,v)=>{const el=$(id);if(el.textContent!==v)el.textContent=v;};
+  set('vbSoc',soc===null?'--':String(Math.round(soc)));
+  $('vbBar').style.width=(soc===null?0:soc)+'%';
+  $('vbBarWrap').classList.toggle('low',soc!==null&&soc<=20);
+  let sub;
+  if(!cloud.on)sub='云端未开启';
+  else if(cloud.status==='unconfigured')sub='未配置小牛账号';
+  else if(cloud.status==='error')sub='云端连接失败';
+  else if(!d)sub='等待数据…';
+  else{
+    sub='续航 '+(d.range!==null&&d.range!==undefined?Math.round(dispDist(d.range))+' '+distUnit():'--');
+    if(!d.connected)sub+=' · 离线';
+  }
+  set('vbSub',sub);
+}
+
+/* ---------- 网络状态：iOS 读不到连接类型与制式，只分在线 / 离线 ---------- */
+function netRender(){
+  if(navigator.onLine===false){
+    setSig('wifiSig','bad',false,'网络已断开');
+    return;
+  }
+  setSig('wifiSig','ok',false,'网络在线');
+}
+window.addEventListener('online',netRender);
+window.addEventListener('offline',netRender);
+netRender();
+
+
+/* ---------- 底部导航：跳转第三方程序 ----------
+   目标只能填 URL scheme（如 carplay://、iosamap://），iOS 只认 scheme；电话图标填号码 */
+const DOCK_STORE='ytdash.dock';
+const DOCK_SEED_STORE='ytdash.dockseed';
+const DOCK_SEED=2;
+const DOCK_ICONS={
+  carplay:'<rect x="3" y="5" width="18" height="13" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 8.6v5.8l5-2.9z"/>',
+  nav:'<path d="M12 2.5 4.8 20.5 12 17.2l7.2 3.3z"/>',
+  music:'<path d="M9 18.4a2.5 2.5 0 1 1-2-2.45V6.3l10-2.2v10.4a2.5 2.5 0 1 1-2-2.45V7.5l-6 1.3z"/>',
+  phone:'<path d="M6.6 3.5h3l1.4 4.1-2 1.5a12.4 12.4 0 0 0 5.9 5.9l1.5-2 4.1 1.4v3a2 2 0 0 1-2.2 2A16.8 16.8 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2z"/>',
+  app:'<rect x="4" y="4" width="16" height="16" rx="4.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 16V8.6M8.8 11.6 12 8.4l3.2 3.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'
+};
+const DOCK_ICON_NAMES={carplay:'CarPlay',nav:'导航',music:'音乐',phone:'电话',app:'通用'};
+const DOCK_MAX=8;
+const DOCK_DEFAULTS=[{name:'CarPlay',target:'',icon:'carplay'},{name:'高德导航',target:'iosamap://',icon:'nav'},{name:'电话',target:'',icon:'phone'}];
+let dockApps=[];
+function dockLoad(){
+  let raw=null,seed=0;
+  try{raw=JSON.parse(localStorage.getItem(DOCK_STORE)||'null');}catch(e){}
+  if(Array.isArray(raw)&&raw.length){
+    dockApps=raw.filter(a=>a&&typeof a==='object')
+      .map(a=>({name:String(a.name||'').slice(0,8),target:String(a.target||''),icon:DOCK_ICONS[a.icon]?a.icon:'app'}))
+      .slice(0,DOCK_MAX);
+  }else{
+    let t='';
+    try{t=localStorage.getItem('ytdash.carplay')||'';}catch(e){}
+    dockApps=[{name:'CarPlay',target:t,icon:'carplay'}];
+  }
+  try{seed=parseInt(localStorage.getItem(DOCK_SEED_STORE)||'0',10)||0;}catch(e){}
+  if(seed<DOCK_SEED){
+    DOCK_DEFAULTS.forEach(d=>{if(!dockApps.some(a=>a.name===d.name))dockApps.push({name:d.name,target:d.target,icon:d.icon});});
+    dockApps=dockApps.slice(0,DOCK_MAX);
+    try{localStorage.setItem(DOCK_SEED_STORE,String(DOCK_SEED));}catch(e){}
+    dockSave();
+  }
+}
+function dockSave(){try{localStorage.setItem(DOCK_STORE,JSON.stringify(dockApps));}catch(e){}}
+const hasScheme=t=>/^[a-z][a-z0-9+.-]*:/i.test(t);
+function openBar(){
+  document.body.classList.remove('hidebar');
+  $('barBtn').classList.add('on');
+  syncBarH();
+  setTimeout(()=>{if(eng)eng.resize();},60);
+}
+function syncBarH(){
+  const bar=$('bar');
+  const rot=document.documentElement.classList.contains('rot90')||document.documentElement.classList.contains('rot270');
+  const h=bar.offsetHeight;
+  const r=bar.getBoundingClientRect();
+  /* 旋转后 getBoundingClientRect 的高会变成整屏，改用布局高度；旋转时控制条一定贴着盒子底边 */
+  const atBottom=rot||(r.top<window.innerHeight&&r.bottom>=window.innerHeight-2);
+  const lift=!document.body.classList.contains('hidebar')&&h>0&&atBottom?h:0;
+  document.body.style.setProperty('--barh',Math.round(lift)+'px');
+  /* 导航栏固定在屏幕底部，控制条（浮层或流内）都要给它让出位置 */
+  const dock=$('dock');
+  document.body.style.setProperty('--dockh',(dock?dock.offsetHeight:0)+'px');
+}
+function appLaunch(app){
+  const t=(app.target||'').trim();
+  const name=app.name||'程序';
+  /* 电话走系统拨号。tel: 必须带号码才起得来，所以没填号码时直接提示去控制条里填 */
+  const isPhone=app.icon==='phone';
+  const num=isPhone?t.replace(/[^\d+]/g,''):'';
+  if(isPhone&&!num){openBar();toast('先在「控制 → 底部导航」里给「'+name+'」填上号码','warn');return;}
+  const target=isPhone?'tel:'+num:t;
+  if(!target){openBar();toast('先在「控制 → 底部导航」里填入「'+name+'」的目标','warn');return;}
+  if(!hasScheme(target)){openBar();toast('iOS 只认 URL scheme，例如 iosamap://','warn');return;}
+  const ios=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.launchApp;
+  if(ios){
+    window.__appLaunchResult=function(ok){toast(ok?'正在打开 '+name:'未找到该程序: '+target,ok?'':'warn');};
+    try{ios.postMessage(target);}catch(e){toast('无法调起: '+target,'warn');}
+    return;
+  }
+  const a=document.createElement('a');
+  a.href=target;
+  document.body.appendChild(a);a.click();a.remove();
+}
+function dockRender(){
+  const el=$('dock');
+  el.textContent='';
+  dockApps.forEach(app=>{
+    const b=document.createElement('button');
+    b.className='dockapp'+(app.target?'':' empty');
+    b.title=app.target?(app.name||'程序')+' → '+app.target:(app.name||'程序')+'（未设置目标）';
+    b.setAttribute('aria-label',app.name||'程序');
+    b.innerHTML='<svg viewBox="0 0 24 24">'+DOCK_ICONS[app.icon]+'</svg><span></span>';
+    b.querySelector('span').textContent=app.name||'程序';
+    b.addEventListener('click',()=>appLaunch(app));
+    el.appendChild(b);
+  });
+}
+function dockEditRender(){
+  const box=$('dockEdit');
+  box.textContent='';
+  const lab=document.createElement('span');
+  lab.className='glab';lab.textContent='底部导航';
+  box.appendChild(lab);
+  dockApps.forEach((app,i)=>{
+    const row=document.createElement('div');
+    row.className='grp';
+    const sel=document.createElement('select');
+    sel.title='图标';
+    Object.keys(DOCK_ICONS).forEach(k=>{
+      const o=document.createElement('option');
+      o.value=k;o.textContent=DOCK_ICON_NAMES[k];
+      if(k===app.icon)o.selected=true;
+      sel.appendChild(o);
+    });
+    sel.addEventListener('change',()=>{app.icon=sel.value;dockSave();dockRender();});
+    const nm=document.createElement('input');
+    nm.type='text';nm.className='dockname';nm.value=app.name;nm.placeholder='名称';nm.maxLength=8;nm.spellcheck=false;nm.autocomplete='off';
+    nm.addEventListener('change',()=>{app.name=nm.value.trim()||'程序';dockSave();dockRender();});
+    const tg=document.createElement('input');
+    tg.type='text';tg.className='docktarget';tg.value=app.target;tg.placeholder=app.icon==='phone'?'电话号码':'scheme，如 iosamap://';tg.spellcheck=false;tg.autocomplete='off';
+    tg.addEventListener('change',()=>{
+      app.target=tg.value.trim();dockSave();dockRender();
+      toast(app.target?(app.name||'程序')+' 目标已保存':'已清空 '+(app.name||'程序')+' 目标');
+    });
+    const del=document.createElement('button');
+    del.className='bigbtn';del.textContent='×';del.title='删除';
+    del.addEventListener('click',()=>{dockApps.splice(i,1);dockSave();dockRender();dockEditRender();});
+    row.append(sel,nm,tg,del);
+    box.appendChild(row);
+  });
+  const plus=document.createElement('button');
+  plus.className='bigbtn';plus.textContent='＋ 添加程序';
+  plus.addEventListener('click',()=>{
+    if(dockApps.length>=DOCK_MAX){toast('底部导航最多 '+DOCK_MAX+' 个','warn');return;}
+    dockApps.push({name:'程序'+(dockApps.length+1),target:'',icon:'app'});
+    dockSave();dockRender();dockEditRender();
+  });
+  box.appendChild(plus);
+  syncBarH();
+}
+dockLoad();dockRender();dockEditRender();
+window.addEventListener('resize',syncBarH);
+window.addEventListener('scroll',syncBarH,{passive:true});
+if(window.ResizeObserver){
+  const ro=new ResizeObserver(syncBarH);
+  ro.observe($('bar'));ro.observe($('dock'));
+}
+
+/* ---------- 时钟 ---------- */
+const WEEK=['周日','周一','周二','周三','周四','周五','周六'];
+function tickClock(){
+  const n=new Date();
+  $('clock').textContent=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');
+  $('dateline').innerHTML='<span class="dy">'+n.getFullYear()+'年</span>'+(n.getMonth()+1)+'月'+n.getDate()+'日 '+WEEK[n.getDay()];
+}
+tickClock();setInterval(tickClock,10000);
+
+/* ---------- 主循环 ---------- */
+function fmtTime(s){
+  s=Math.floor(s);
+  const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;
+  const p=n=>String(n).padStart(2,'0');
+  return h>0?`${h}:${p(m)}:${p(x)}`:`${p(m)}:${p(x)}`;
+}
+let last=performance.now(),domTimer=0;
+function loop(now){
+  const dt=Math.min((now-last)/1000,.1);last=now;
+
+  if(state.source==='demo'){
+    const target=state.demoTarget;
+    if(state.speed<target)state.speed=Math.min(target,state.speed+20*dt*(1.1-state.speed/160));
+    else state.speed=Math.max(target,state.speed-(6+state.speed*.05)*dt);
+    if(state.speed<.15&&target===0)state.speed=0;
+    state.demoDist+=state.speed*dt/3.6;
+    const p=routePoint(state.demoDist);
+    state.pos=p;state.heading=p.bearing;
+    if(state.speed>1){
+      state.trip+=state.speed*dt/3600;
+      state.rideSec+=dt;
+    }
+  }else if(state.source==='cloud'){
+    imu.drive=false;
+    const v=cloud.data;
+    const target=imuAssist(v&&typeof v.speed==='number'?v.speed:0);
+    state.speed+=(target-state.speed)*Math.min(1,dt*2.5);
+    if(imu.lock&&state.speed<3)state.speed=0;
+    if(state.speed<.4&&target<.4)state.speed=0;
+    if(cloudHasPos()){
+      const p=cloudWgs(v);
+      if(state.pos&&haversine([state.pos.lat,state.pos.lng],[p.lat,p.lng])>15)state.heading=bearingBetween(state.pos,p);
+      state.pos=p;
+    }
+  }else{
+    const age=state.gps.lastTs?(Date.now()-state.gps.lastTs)/1000:1e9;
+    const hasFix=!!state.gps.fix;
+    if(hasFix&&age<=2){
+      imu.drive=false;                       // GPS 正常：以 GPS 为准
+    }else if(hasFix&&imu.on&&imu.axis!==null&&age<=90){
+      imu.drive=true;                        // GPS 丢失：用惯导短时推算
+      state.gps.target=imu.v;
+      state.rideSec+=dt;
+      state.trip+=state.speed*dt/3600;
+    }else{
+      imu.drive=false;
+      if(hasFix&&age>6000)state.gps.target=0;
+    }
+    const target=imuAssist(state.gps.target);
+    state.speed+=(target-state.speed)*Math.min(1,dt*2.5);
+    if(imu.lock&&state.speed<3)state.speed=0;
+    if(state.speed<.4&&target<.4)state.speed=0;
+  }
+  if(state.speed>state.maxSpd)state.maxSpd=state.speed;
+  $('speedNum').textContent=Math.round(dispSpd(state.speed));
+
+  domTimer+=dt;
+  if(domTimer>=.12){domTimer=0;updateDOM();}
+  if(fallback)drawFallback();
+  if(!document.hidden)requestAnimationFrame(loop);
+}
+setInterval(()=>{if(document.hidden)loop(performance.now());},100);
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden){last=performance.now();requestAnimationFrame(loop);}
+});
+
+function updateDOM(){
+  const p=state.pos;
+  if(eng&&p)eng.setPos(gcj(p),state.heading);
+  setMode(modeOf(state.speed));
+
+  const gps=state.source==='gps';
+  const hasFix=gps&&!!state.gps.fix;
+  const stale=gps&&hasFix&&Date.now()-state.gps.lastTs>6000;
+  const a=state.gps.acc||0;
+  let bars=0,cls='off',blink=false,tip='定位：演示数据';
+  if(gps&&!hasFix){cls='warn';blink=true;tip='定位：搜索卫星中';}
+  else if(gps){
+    bars=a<=8?4:a<=15?3:a<=30?2:a<=60?1:0;
+    if(imu.drive){cls='warn';blink=true;tip='惯导推算中 · GPS 已丢失 '+Math.round((Date.now()-state.gps.lastTs)/1000)+' 秒';}
+    else if(imu.lock){cls='ok';tip='静止锁定 · 加速度计判定已停车';}
+    else if(stale||a>60){cls='bad';blink=true;tip='定位信号弱 ±'+Math.round(a)+' m';}
+    else{cls='ok';tip='定位正常 ±'+Math.round(a)+' m'+(imu.bridge?' · 惯导辅助':'');}
+  }else if(state.source==='cloud'){
+    const v=cloud.data;
+    if(!cloudHasPos()){cls='warn';blink=true;tip='定位：等待车辆上报位置';}
+    else{
+      const g=v.signal&&typeof v.signal.gps==='number'?v.signal.gps:null;
+      bars=g===null?0:Math.max(0,Math.min(4,Math.round(g)));
+      const age=v.gpsTs?Math.round((Date.now()-v.gpsTs)/1000):null;
+      const ageTxt=age===null?'':' · '+((age/60)>=1?Math.round(age/60)+' 分钟前':age+' 秒前');
+      if(age!==null&&age>900){cls='bad';blink=true;}
+      else if(bars>=3){cls='ok';}
+      else{cls='warn';}
+      tip='定位：车辆上报 · GPS '+dash(g)+'/5'+ageTxt+(imu.lock?' · 静止锁定':imu.bridge?' · 惯导辅助':'');
+    }
+  }
+  setSig('posSig',cls,blink,tip);
+  document.body.classList.toggle('noglow',state.speed<=5);
+
+  const avg=state.rideSec>3?state.trip/(state.rideSec/3600):0;
+  $('tripVal').textContent=dispDist(state.trip).toFixed(1);
+  $('rideTime').textContent=fmtTime(state.rideSec);
+  $('avgSpd').textContent=Math.round(dispSpd(avg));
+  $('maxSpd').textContent=Math.round(dispSpd(state.maxSpd));
+  cloudRender();
+  vehBatRender();
+  ringSync();
+  wxRender();
+}
+
+
+/* ---------- 环形码表：刻度 + 车速弧 + 电量外圈 ---------- */
+(function ringInit(){
+  const g=$('ringTicks');if(!g)return;
+  const NS='http://www.w3.org/2000/svg',C=160;
+  for(let i=0;i<=24;i++){
+    const a=(135+270*i/24)*Math.PI/180,maj=i%4===0,r1=maj?106:111;
+    const l=document.createElementNS(NS,'line');
+    l.setAttribute('x1',(C+r1*Math.cos(a)).toFixed(1));l.setAttribute('y1',(C+r1*Math.sin(a)).toFixed(1));
+    l.setAttribute('x2',(C+118*Math.cos(a)).toFixed(1));l.setAttribute('y2',(C+118*Math.sin(a)).toFixed(1));
+    l.setAttribute('class',maj?'tk maj':'tk');
+    g.appendChild(l);
+    if(maj){
+      const t=document.createElementNS(NS,'text');
+      t.setAttribute('x',(C+94*Math.cos(a)).toFixed(1));t.setAttribute('y',(C+94*Math.sin(a)+4).toFixed(1));
+      t.setAttribute('class','tl');t.textContent=String(i*5);
+      g.appendChild(t);
+    }
+  }
+  setTimeout(ringSync,300);
+})();
+function ringSync(){
+  const k=Math.max(0,Math.min(1,state.speed/120));
+  const sb=$('spdBar');
+  if(sb)sb.style.width=(k*100).toFixed(1)+'%';
+  if(document.body.dataset.home!=='ring')return;
+  const f=$('ringFill');if(!f)return;
+  const L=f.getTotalLength();if(!L)return;
+  f.style.strokeDasharray=(L*k).toFixed(1)+' '+L.toFixed(1);
+  const p=f.getPointAtLength(L*k),h=$('ringHead');
+  h.setAttribute('cx',p.x.toFixed(1));h.setAttribute('cy',p.y.toFixed(1));
+  h.style.opacity=k>0.005?1:0;
+  const b=$('ringBat');
+  if(b){
+    const BL=b.getTotalLength(),w=parseFloat($('vbBar').style.width)||0;
+    b.style.strokeDasharray=(BL*w/100).toFixed(1)+' '+BL.toFixed(1);
+  }
+}
+
+/* ---------- 首页样式切换：环形码表 / 车速融合在地图内 / 经典卡片 ---------- */
+const HOME_STORE='ytdash.home';
+const HOMES=['ring','map','classic'];
+const HOME_NAME={ring:'环形码表',map:'地图融合',classic:'经典卡片'};
+let skelNew=null;
+/* 地图卡只有一个实例（Leaflet/高德不能重建），切换样式时把它挪进当前骨架 */
+function mountHome(v){
+  const p1=$('page1'),map=$('miniWrap');
+  if(v==='classic'){
+    if(!skelNew)skelNew=[...p1.children].filter(n=>n!==map);
+    skelNew.forEach(n=>n.remove());
+    p1.appendChild($('tplClassic').content.cloneNode(true));
+    p1.querySelector('.col-right').appendChild(map);
+  }else{
+    if(skelNew){
+      [...p1.children].forEach(n=>{if(n!==map)n.remove();});
+      skelNew.forEach(n=>p1.appendChild(n));
+    }
+    const tele=p1.querySelector('.tele');
+    if(tele)p1.insertBefore(map,tele);else p1.appendChild(map);
+  }
+  curMode=null;wxKey='';
+}
+function setHome(h,save){
+  const v=HOMES.indexOf(h)<0?'ring':h;
+  if(v!==document.body.dataset.home)mountHome(v);
+  document.body.dataset.home=v;
+  document.querySelectorAll('#homeSeg button').forEach(b=>b.classList.toggle('sel',b.dataset.h===v));
+  if(save!==false){try{localStorage.setItem(HOME_STORE,v);}catch(e){}}
+  setTimeout(()=>{ringSync();if(eng)eng.resize();},150);
+}
+$('homeSeg').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-h]');
+  if(b)setHome(b.dataset.h);
+});
+try{setHome(localStorage.getItem(HOME_STORE)||'ring',false);}catch(e){setHome('ring',false);}
+/* ---------- 启动 ---------- */
+applyWall(document.documentElement.dataset.wall||'neon');
+syncBarH();
+initMap();
+/* 天气：先用缓存渲染，再拉取；每分钟检查是否过期或已移动超过 10 km */
+wxRender();wxFetch();setInterval(wxTick,60000);
+/* 云端：已开启则直接连；由中转服务托管时自动探测并开启 */
+$('cloudUrl').value=cloud.url||CLOUD_URL||'';
+$('cloudKey').value=cloud.key||CLOUD_KEY||'';
+document.querySelectorAll('#cloudSeg button').forEach(b=>b.classList.toggle('sel',(b.dataset.c==='on')===cloud.on));
+if(cloud.on)setCloudOn(true);
+else if(CLOUD_URL&&!cloudPref)setCloudOn(true);
+else if(location.protocol.indexOf('http')===0&&!cloud.url){
+  cloudProbe().then(j=>{if(j&&j.configured)setCloudOn(true);}).catch(()=>{});
+}
+/* 车速优先取本机 GPS；无定位能力或拒绝授权时改用车辆上报的位置 */
+if(navigator.geolocation){
+  setSource('gps');
+  setTimeout(()=>{
+    if(state.source==='gps'&&!state.gps.fix)toast('等待 GPS 定位…可点「控制 → 演示」查看演示数据','warn');
+  },10000);
+}else{
+  toast('此设备不支持定位'+(cloudHasPos()?'，使用车辆上报的位置':'，使用演示数据'),'warn');
+}
+requestAnimationFrame(t=>{last=t;requestAnimationFrame(loop);});
+</script>
+</body>
+</html>

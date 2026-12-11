@@ -1,0 +1,10 @@
+{
+  "name": "ytdash-relay",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "sync": "bash sync-public.sh",
+    "dev": "npx wrangler@latest dev",
+    "deploy": "bash sync-public.sh && npx wrangler@latest deploy"
+  }
+}

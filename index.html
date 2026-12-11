@@ -28,6 +28,8 @@
   --glass:rgba(18,22,32,.58);
   --glassline:rgba(255,255,255,.13);
   --digit:'Orbitron','Segoe UI',monospace;
+  /* 主车速数字：Orbitron 的 0 带斜杠，静止时和图标几乎一样，看不出是数字；改用带圆角的系统字体，0 是干净的 */
+  --num:ui-rounded,'SF Pro Rounded','Segoe UI',system-ui,-apple-system,'Helvetica Neue',Arial,sans-serif;
   --sans:'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif;
   /* 刘海 / 灵动岛 / home 条安全区：单独成变量，方便统一叠加到各容器内边距 */
   --sat:env(safe-area-inset-top,0px);
@@ -57,7 +59,7 @@ body::before{
     repeating-linear-gradient(115deg, rgba(255,255,255,.05) 0 2px, transparent 2px 28px),
     repeating-linear-gradient(25deg, rgba(255,255,255,.025) 0 1px, transparent 1px 40px);
 }
-.topbar,.stage,#bar,#toast{position:relative;z-index:1}
+.topbar,.stage,#toast{position:relative;z-index:1}
 
 .card{
   background:var(--glass);border:1px solid var(--glassline);border-radius:20px;
@@ -185,7 +187,7 @@ body::before{
 /* 车速 */
 .speedwrap{text-align:center;line-height:1}
 .speednum{
-  font-family:var(--digit);font-weight:900;font-style:italic;
+  font-family:var(--num);font-weight:800;font-style:italic;
   font-size:clamp(72px,min(17vw,38vh),240px);
   color:#fff;text-shadow:0 4px 30px rgba(0,0,0,.55),0 0 60px rgba(255,255,255,.18);
   font-variant-numeric:tabular-nums;letter-spacing:-2px;
@@ -359,14 +361,34 @@ html[data-wall=custom] body{background:
 .wprow{display:flex;gap:8px;margin-top:11px}
 .wprow .bigbtn{flex:1}
 
-/* ---------- 控制条 ---------- */
+/* ---------- 控制台：悬浮面板 ----------
+   固定悬浮在页面之上，不占页面流，所以首页横竖屏都不会被它挤压；
+   标题栏可以拖动，右上角按钮收成一条小胶囊 */
 #bar{
-  flex:0 0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;
-  padding:9px calc(18px + var(--sar)) calc(11px + var(--sab)) calc(18px + var(--sal));border-top:1px solid rgba(255,255,255,.09);
-  background:linear-gradient(180deg,rgba(14,17,26,.58),rgba(10,12,19,.76));
-  backdrop-filter:blur(14px);
+  position:fixed;z-index:1150;left:12px;top:120px;
+  width:min(94%,520px);max-height:min(52%,380px);
+  background:rgba(18,22,34,.92);border-color:rgba(255,255,255,.18);border-radius:18px;
+  box-shadow:0 18px 44px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.1);
 }
-body.hidebar #bar{display:none}
+#bar .p2head{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;align-items:center}
+#bar.drag .p2head{cursor:grabbing}
+#bar .p2head small{flex:1 1 auto;text-align:right}
+#bar .barbody{flex:1 1 auto;min-height:0;display:flex;flex-wrap:wrap;align-content:flex-start;align-items:center;gap:8px 10px;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+.barmin{
+  flex:0 0 auto;width:32px;height:32px;border-radius:16px;padding:0;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:var(--text);
+  font-size:17px;line-height:1;font-family:inherit;font-style:normal;
+}
+.barmin svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;display:none}
+.barmin i{font-style:normal;margin-top:-2px}
+.barmin:active{background:rgba(255,255,255,.2)}
+body.hidebar #bar{width:auto;max-width:min(94%,520px);padding:6px;border-radius:22px;opacity:.62;transition:opacity .35s}
+body.hidebar #bar.idle{opacity:.24}
+body.hidebar #bar.drag,body.hidebar #bar:active{opacity:1}
+body.hidebar #bar .barbody,body.hidebar #bar .p2head b,body.hidebar #bar .p2head small{display:none}
+body.hidebar .barmin svg{display:block}
+body.hidebar .barmin i{display:none}
 .grp{display:flex;align-items:center;gap:7px;min-width:0}
 .grp.grow{flex:1 1 180px;min-width:min-content}
 .glal,.glab{font-size:11px;color:var(--dim);letter-spacing:1px;white-space:nowrap}
@@ -421,6 +443,11 @@ output{font-family:var(--digit);font-weight:700;color:var(--cyan);font-size:12px
   html:not(.rot90):not(.rot270) .p2body{overflow:visible}
   html:not(.rot90):not(.rot270) .col-center{order:-1;padding:10px 0}
   html:not(.rot90):not(.rot270) .mapcard{min-height:300px;flex:0 0 300px;height:300px}
+  /* 经典版竖屏：车速 → 地图 → 电池与行程卡，地图落在首屏里 */
+  html:not(.rot90):not(.rot270) body[data-home="classic"] .col-left{order:1}
+  html:not(.rot90):not(.rot270) body[data-home="classic"] .col-right{order:0}
+  html:not(.rot90):not(.rot270) body[data-home="classic"] .col-right .mapcard{min-height:250px;flex:0 0 250px;height:250px}
+  html:not(.rot90):not(.rot270) body[data-home="classic"] #page1 .speednum{font-size:clamp(72px,min(22vw,13vh),120px)}
   /* 竖屏顶栏压成两行：第 1 行 时间+日期 / 车辆状态图标 / 页码指示；第 2 行 信号胶囊。
      .tleft 和 .tblock 用 display:contents 拆开，让状态图标能单独落到第 1 行 */
   html:not(.rot90):not(.rot270) .topbar{grid-template-columns:auto auto minmax(0,1fr) auto auto;grid-template-areas:'clock date tstat dots dots' 'sigs sigs sigs sigs sigs';column-gap:8px;row-gap:8px;padding:calc(10px + var(--sat)) calc(14px + var(--sar)) 8px calc(14px + var(--sal))}
@@ -443,11 +470,9 @@ output{font-family:var(--digit);font-weight:700;color:var(--cyan);font-size:12px
   html:not(.rot90):not(.rot270) #toast{bottom:calc(40px + var(--sab))}
   /* 竖屏下控制条在页面流里、很高：导航栏固定在屏幕底部不动，控制条自己给底部留出导航栏的位置 */
   html:not(.rot90):not(.rot270) .dock{bottom:calc(8px + var(--sab))}
-  html:not(.rot90):not(.rot270) #bar{padding-bottom:calc(var(--dockh,56px) + 18px + var(--sab))}
   /* 窄屏：云端那一行放不下时换行，避免整页出现横向滚动 */
   html:not(.rot90):not(.rot270) .grp.grow{flex:1 1 100%;min-width:0;flex-wrap:wrap}
   html:not(.rot90):not(.rot270) .grp.grow input[type=text]{flex:1 1 130px;min-width:0}
-  html:not(.rot90):not(.rot270) #bar{padding-left:calc(14px + var(--sal));padding-right:calc(14px + var(--sar))}
 }
 @media (orientation:landscape) and (max-height:480px){
   .topbar{padding:calc(8px + var(--sat)) calc(12px + var(--sar)) 6px calc(12px + var(--sal));gap:8px}
@@ -509,7 +534,7 @@ output{font-family:var(--digit);font-weight:700;color:var(--cyan);font-size:12px
   .wx small{font-size:10px}
   .mapcard{height:clamp(150px,52vh,240px);border-radius:16px}
   .mchip{font-size:9px;padding:3px 8px}
-  #bar{position:fixed;left:0;right:0;bottom:calc(var(--dockh,50px) + 12px + var(--sab));z-index:1500;padding:8px calc(12px + var(--sar)) calc(8px + var(--sab)) calc(12px + var(--sal));gap:6px 8px;max-height:calc(100vh - var(--dockh,50px) - 26px);overflow:auto;box-shadow:0 -12px 30px rgba(0,0,0,.55)}
+  #bar .barbody{gap:6px 8px}
   #toast{bottom:calc(66px + var(--sab))}
 }
 @media (max-width:560px){
@@ -599,7 +624,7 @@ html.rot90 .dock,html.rot270 .dock{max-width:calc(100vh - 24px)}
   html.rot90 .wx small,html.rot270 .wx small{font-size:10px}
   html.rot90 .mapcard,html.rot270 .mapcard{height:clamp(150px,52vw,240px);border-radius:16px}
   html.rot90 .mchip,html.rot270 .mchip{font-size:9px;padding:3px 8px}
-  html.rot90 #bar,html.rot270 #bar{position:fixed;left:0;right:0;bottom:calc(var(--dockh,50px) + 12px + var(--sab));z-index:1500;padding:8px calc(12px + var(--sar)) calc(8px + var(--sab)) calc(12px + var(--sal));gap:6px 8px;max-height:calc(100vw - var(--dockh,50px) - 26px);overflow:auto;box-shadow:0 -12px 30px rgba(0,0,0,.55)}
+  html.rot90 #bar .barbody,html.rot270 #bar .barbody{gap:6px 8px}
   html.rot90 #toast,html.rot270 #toast{bottom:calc(66px + var(--sab))}
 }
 /* 盒子够宽就把时间和日期放大一点 */
@@ -617,7 +642,7 @@ body:has(#page1:not([hidden])):not([data-home="classic"]){overflow:hidden}
 #page1 .vbghost{display:none}
 body[data-home="ring"] #page1{
   position:relative;flex:1 1 auto;min-height:0;
-  display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);
+  grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);
   grid-template-rows:minmax(0,1fr) auto;grid-template-areas:'gauge map' 'tele tele';
   gap:12px 16px;padding:6px calc(20px + var(--sar)) calc(12px + var(--sab)) calc(20px + var(--sal));
 }
@@ -648,7 +673,7 @@ body[data-home="ring"] #page1 .wx{margin-top:0}
 /* ===== 首页样式 B：车速融合在地图内 =====
    横屏 / 旋转 / 桌面：地图铺满整页，车速牌收在左上角、天气牌在右上角，遥测条压在地图底部 */
 body[data-home="map"] #page1{
-  position:relative;flex:1 1 auto;min-height:0;display:grid;
+  position:relative;flex:1 1 auto;min-height:0;
   grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);
   grid-template-areas:'map';
   padding:6px calc(20px + var(--sar)) calc(12px + var(--sab)) calc(20px + var(--sal));
@@ -698,6 +723,75 @@ body[data-home="map"] #page1 .spdbar i{
   box-shadow:0 0 10px rgba(var(--ecr),.85);transition:width .25s,background .45s;
 }
 
+/* ===== 首页样式 C：经典卡片 =====
+   三栏：左=电池与行程卡，中=大车速，右=地图。地图撑满右栏，不再是中间一小块；
+   竖屏时顺序改成 车速 → 地图 → 电池与行程卡，地图不用滚就能看到 */
+body[data-home="classic"] .col-right .mapcard{height:auto;min-height:0;flex:1 1 auto}
+body[data-home="classic"] #page1 .speednum{font-size:clamp(72px,min(15vw,34vh),200px)}
+/* 三栏只在横屏和旋转模式下成立；竖屏走上面那条单栏规则 */
+@media (orientation:landscape){
+  body[data-home="classic"] #page1{grid-template-columns:minmax(0,.85fr) minmax(0,1fr) minmax(0,1.25fr)}
+}
+html.rot90 body[data-home="classic"] #page1,html.rot270 body[data-home="classic"] #page1{
+  grid-template-columns:minmax(0,.85fr) minmax(0,1fr) minmax(0,1.25fr);
+}
+
+/* ===== 首页样式 D：数字座舱 =====
+   仪表区竖排：大车速 → 0–120 km/h 分段速度带→ 电量条。
+   仪表区和遥测条都不要卡片底，只留细线分隔；地图吃掉剩余高度。 */
+.cockpit{display:none}
+body[data-home="cockpit"] .cockpit{display:flex;flex-direction:column;gap:6px;min-width:0}
+body[data-home="cockpit"] #page1{
+  position:relative;flex:1 1 auto;min-height:0;
+  grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);
+  grid-template-rows:minmax(0,1fr) auto;grid-template-areas:'gauge map' 'tele tele';
+  gap:10px 16px;padding:6px calc(20px + var(--sar)) calc(12px + var(--sab)) calc(20px + var(--sal));
+}
+body[data-home="cockpit"] #page1 .gauge{grid-area:gauge;position:relative;display:flex;flex-direction:column;justify-content:center;gap:8px;min-height:0;min-width:0}
+body[data-home="cockpit"] #page1 .ringwrap{container-type:normal;position:static;flex:0 0 auto;width:auto;display:block}
+body[data-home="cockpit"] #page1 .ringbox{
+  container-type:normal;position:static;width:auto;height:auto;
+  display:grid;grid-template-columns:auto minmax(0,1fr) auto;
+  grid-template-areas:'num num num' 'seg seg seg' 'bat bar sub';
+  align-items:center;column-gap:10px;row-gap:10px;
+}
+body[data-home="cockpit"] #page1 .ring,body[data-home="cockpit"] #page1 .spdbar{display:none}
+body[data-home="cockpit"] #page1 .gcenter{
+  grid-area:num;position:static;display:grid;grid-template-columns:auto auto;grid-template-areas:'num unit' 'num mode';
+  align-items:end;justify-content:start;column-gap:14px;row-gap:6px;text-align:left;line-height:1;pointer-events:none;
+}
+body[data-home="cockpit"] #page1 .speednum{grid-area:num;font-size:clamp(72px,min(15vw,30vh),150px);line-height:.86;letter-spacing:-.02em}
+body[data-home="cockpit"] #page1 .speedunit{grid-area:unit;align-self:end;margin:0 0 6px;font-size:clamp(14px,2.2vh,20px);letter-spacing:.24em}
+body[data-home="cockpit"] #page1 .mode{grid-area:mode;align-self:start;margin:0;font-size:12px;padding:4px 12px;letter-spacing:.14em;white-space:nowrap}
+body[data-home="cockpit"] #page1 .mode .mdot{width:7px;height:7px}
+body[data-home="cockpit"] #page1 .cockpit{grid-area:seg}
+body[data-home="cockpit"] #page1 .gbat{display:contents}
+body[data-home="cockpit"] #page1 .gbat b{grid-area:bat;font-family:var(--digit);font-weight:900;font-style:italic;font-size:20px;color:var(--cyan);line-height:1}
+body[data-home="cockpit"] #page1 .gbat b small{font-family:var(--sans);font-size:11px;font-style:normal;color:#c9d2e3;margin-left:.2em}
+body[data-home="cockpit"] #page1 .gbat em{grid-area:sub;justify-self:end;font-style:normal;font-size:11px;color:var(--dim);letter-spacing:.04em;white-space:nowrap}
+body[data-home="cockpit"] #page1 .vbghost{grid-area:bar;display:block;height:6px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden}
+body[data-home="cockpit"] #page1 .vbghost i{display:block;height:100%;width:0;border-radius:3px;background:linear-gradient(90deg,var(--green),var(--cyan));transition:width .4s}
+body[data-home="cockpit"] #page1 .vbghost.low i{background:linear-gradient(90deg,var(--red),var(--amber))}
+body[data-home="cockpit"] #page1 .wx{margin-top:0;align-self:flex-start}
+body[data-home="cockpit"] #page1 .mapcard{grid-area:map;height:auto;min-height:0;flex:1 1 auto;border-radius:26px}
+body[data-home="cockpit"] #page1 .tele{
+  background:none;border:0;border-radius:0;padding:2px 0;
+  -webkit-backdrop-filter:none;backdrop-filter:none;
+}
+/* 分段速度带：整条切成 30 段，点亮到当前车速 */
+.segwrap{position:relative;height:16px}
+.segbar{
+  position:absolute;inset:0;border-radius:8px;background:rgba(255,255,255,.1);overflow:hidden;
+  -webkit-mask-image:repeating-linear-gradient(90deg,#000 0 calc(100%/30 - 3px),transparent 0 calc(100%/30));
+  mask-image:repeating-linear-gradient(90deg,#000 0 calc(100%/30 - 3px),transparent 0 calc(100%/30));
+}
+.segbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,rgba(var(--ecr),.5),var(--ec));transition:width .25s}
+.segmk{position:absolute;top:-3px;bottom:-3px;width:2px;margin-left:-1px;border-radius:1px;background:rgba(255,255,255,.55)}
+.segticks{position:relative;height:12px;font-family:var(--num);font-weight:700;font-size:10px;color:var(--dim);font-variant-numeric:tabular-nums}
+.segticks span{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap}
+.segticks span:first-child{left:0;transform:none}
+.segticks span:last-child{left:auto;right:0;transform:none}
+
 /* ===== 两版共用：底部遥测条 ===== */
 #page1 .tele{
   grid-area:tele;display:flex;gap:10px;min-width:0;padding:8px 10px;border-radius:22px;
@@ -731,6 +825,12 @@ body[data-home="map"] #page1 .spdbar i{
   html:not(.rot90):not(.rot270) body[data-home="map"] #page1 .ringbox{gap:14px;padding:10px 16px 20px}
   html:not(.rot90):not(.rot270) body[data-home="map"] #page1 .speednum{font-size:clamp(56px,15vw,84px)}
   html:not(.rot90):not(.rot270) body[data-home="map"] #page1 .gbat{padding-left:14px}
+  html:not(.rot90):not(.rot270) body[data-home="cockpit"] #page1{
+    grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;
+    grid-template-areas:'gauge' 'map' 'tele';gap:10px;
+    padding:4px calc(14px + var(--sar)) calc(10px + var(--sab)) calc(14px + var(--sal));
+  }
+  html:not(.rot90):not(.rot270) body[data-home="cockpit"] #page1 .speednum{font-size:clamp(80px,min(21vw,15vh),120px)}
   html:not(.rot90):not(.rot270) #page1 .tele{flex-direction:column;gap:6px}
   html:not(.rot90):not(.rot270) #page1 .tele .tcell .val{font-size:14px}
   html:not(.rot90):not(.rot270) #page1 .tele .tcell .val small{font-size:9px}
@@ -752,6 +852,13 @@ body[data-home="map"] #page1 .spdbar i{
   body[data-home="map"] #page1 .gbat b small{font-size:10px}
   body[data-home="map"] #page1 .gbat em{font-size:10px}
   body[data-home="map"] #page1 .spdbar{bottom:6px;height:3px}
+  /* 座舱版在矮横屏里收紧：车速数字收一档，保证仪表区不被撑高 */
+  body[data-home="cockpit"] #page1 .ringbox{row-gap:6px}
+  body[data-home="cockpit"] #page1 .speednum{font-size:clamp(56px,26vh,100px)}
+  body[data-home="cockpit"] #page1 .wx{margin-top:0;padding:4px 12px;font-size:12px;gap:6px}
+  body[data-home="cockpit"] #page1 .wx svg{width:16px;height:16px}
+  body[data-home="cockpit"] #page1 .wx b{font-size:14px}
+  body[data-home="cockpit"] #page1 .wx small{font-size:10px}
 }
 </style>
 <script>
@@ -827,6 +934,14 @@ try{
       <div class="gbat"><b><span id="vbSoc">--</span><small>%</small></b><em id="vbSub">云端未开启</em></div>
       <div class="vbghost" id="vbBarWrap"><i id="vbBar"></i></div>
       <div class="spdbar"><i id="spdBar"></i></div>
+      <div class="cockpit">
+        <div class="segwrap">
+          <div class="segbar"><i id="segFill"></i></div>
+          <b class="segmk" style="left:20.83%"></b>
+          <b class="segmk" style="left:45.83%"></b>
+        </div>
+        <div class="segticks"><span>0</span><span id="segT1" style="left:20.83%">25</span><span id="segT2" style="left:45.83%">55</span><span id="segT3">120</span></div>
+      </div>
      </div>
     </div>
     <div class="wx off" id="wx" title="点按刷新天气">
@@ -902,13 +1017,13 @@ try{
 
 <div class="stage page2" id="page2" hidden>
   <section class="card p2card p2tools">
-    <div class="p2head"><b>外观与控制</b><small>壁纸 · 控制条</small></div>
+    <div class="p2head"><b>外观与控制</b><small>壁纸 · 控制台</small></div>
     <div class="p2body p2toolrow">
       <button class="hbtn" id="wallBtn" title="更换壁纸">
         <svg viewBox="0 0 24 24" class="ln"><rect x="3" y="4.5" width="18" height="15" rx="3.5"/><circle cx="8.6" cy="9.7" r="1.5"/><path d="M4.2 17.2l4.6-4.2a1.6 1.6 0 0 1 2.2 0l4.8 4.4M13.8 14.4l1.6-1.5a1.6 1.6 0 0 1 2.2 0l2.2 2"/></svg>
         <span>壁纸</span>
       </button>
-      <button class="hbtn" id="barBtn" title="显示/隐藏控制条">
+      <button class="hbtn" id="barBtn" title="显示/隐藏控制台">
         <svg viewBox="0 0 24 24" class="ln"><path d="M3 7h9M16.5 7H21M3 17h5M12.5 17H21"/><circle cx="14.2" cy="7" r="2.1"/><circle cx="10.2" cy="17" r="2.1"/></svg>
         <span>控制</span>
       </button>
@@ -960,67 +1075,78 @@ try{
   </section>
 </div>
 
-<footer id="bar">
-  <div class="grp">
-    <span class="glab">数据源</span>
-    <div class="seg" id="srcSeg">
-      <button data-src="demo" class="sel">演示</button>
-      <button data-src="gps">GPS</button>
-      <button data-src="cloud">车辆定位</button>
+<section class="card p2card" id="bar">
+  <div class="p2head" id="barHead">
+    <b>控制台</b>
+    <small>数据源 · 车速 · 首页 · 地图 · 单位 · 云端</small>
+    <button class="barmin" id="barMin" title="收起/展开控制台" aria-label="收起或展开控制台">
+      <svg viewBox="0 0 24 24"><path d="M3 7h9M16.5 7H21M3 17h5M12.5 17H21"/><circle cx="14.2" cy="7" r="2.1"/><circle cx="10.2" cy="17" r="2.1"/></svg>
+      <i>–</i>
+    </button>
+  </div>
+  <div class="p2body barbody">
+    <div class="grp">
+      <span class="glab">数据源</span>
+      <div class="seg" id="srcSeg">
+        <button data-src="demo" class="sel">演示</button>
+        <button data-src="gps">GPS</button>
+        <button data-src="cloud">车辆定位</button>
+      </div>
     </div>
-  </div>
-  <div class="grp grow">
-    <span class="glab">车速</span>
-    <input type="range" id="demoSpd" min="0" max="120" value="42">
-    <output id="demoOut">42 km/h</output>
-  </div>
-  <div class="grp">
-    <span class="glab">目的地</span>
-    <select id="destSel">
-      <option value="start">环线起点</option>
-      <option value="park">世纪公园</option>
-      <option value="mark">标记当前位置</option>
-      <option value="veh" id="vehOpt" disabled>车辆位置</option>
-    </select>
-  </div>
-  <div class="grp">
-    <span class="glab">首页</span>
-    <div class="seg" id="homeSeg">
-      <button data-h="ring" class="sel">环形</button>
-      <button data-h="map">地图</button>
-      <button data-h="classic">经典</button>
+    <div class="grp grow">
+      <span class="glab">车速</span>
+      <input type="range" id="demoSpd" min="0" max="120" value="42">
+      <output id="demoOut">42 km/h</output>
     </div>
-    <span class="glab">双击首页空白处切换</span>
-  </div>
-  <div class="grp">
-    <span class="glab">地图</span>
-    <div class="seg" id="styleSeg">
-      <button data-s="dark" class="sel">暗夜</button>
-      <button data-s="light">白昼</button>
+    <div class="grp">
+      <span class="glab">目的地</span>
+      <select id="destSel">
+        <option value="start">环线起点</option>
+        <option value="park">世纪公园</option>
+        <option value="mark">标记当前位置</option>
+        <option value="veh" id="vehOpt" disabled>车辆位置</option>
+      </select>
     </div>
-  </div>
-  <div class="grp">
-    <span class="glab">单位</span>
-    <div class="seg" id="unitSeg">
-      <button data-u="kmh" class="sel">km/h</button>
-      <button data-u="mph">mph</button>
+    <div class="grp">
+      <span class="glab">首页</span>
+      <div class="seg" id="homeSeg">
+        <button data-h="ring" class="sel">环形</button>
+        <button data-h="map">地图</button>
+        <button data-h="classic">经典</button>
+        <button data-h="cockpit">座舱</button>
+      </div>
+      <span class="glab">双击首页空白处切换</span>
     </div>
-  </div>
-  <div class="grp grow">
-    <span class="glab">云端</span>
-    <div class="seg" id="cloudSeg">
-      <button data-c="off" class="sel">关</button>
-      <button data-c="on">开</button>
+    <div class="grp">
+      <span class="glab">地图</span>
+      <div class="seg" id="styleSeg">
+        <button data-s="dark" class="sel">暗夜</button>
+        <button data-s="light">白昼</button>
+      </div>
     </div>
-    <input type="text" id="cloudUrl" placeholder="中转地址(留空=同源)" spellcheck="false" autocomplete="off">
-    <input type="text" id="cloudKey" placeholder="密钥(没有留空)" spellcheck="false" autocomplete="off" style="max-width:110px">
-    <button class="bigbtn" id="cloudRef" title="刷新云端数据">↻</button>
+    <div class="grp">
+      <span class="glab">单位</span>
+      <div class="seg" id="unitSeg">
+        <button data-u="kmh" class="sel">km/h</button>
+        <button data-u="mph">mph</button>
+      </div>
+    </div>
+    <div class="grp grow">
+      <span class="glab">云端</span>
+      <div class="seg" id="cloudSeg">
+        <button data-c="off" class="sel">关</button>
+        <button data-c="on">开</button>
+      </div>
+      <input type="text" id="cloudUrl" placeholder="中转地址(留空=同源)" spellcheck="false" autocomplete="off">
+      <input type="text" id="cloudKey" placeholder="密钥(没有留空)" spellcheck="false" autocomplete="off" style="max-width:110px">
+      <button class="bigbtn" id="cloudRef" title="刷新云端数据">↻</button>
+    </div>
+    <div class="grp">
+      <button class="bigbtn" id="resetBtn">↺ 重置</button>
+    </div>
+    <div id="dockEdit"></div>
   </div>
-  <div class="grp">
-    <button class="bigbtn" id="resetBtn">↺ 重置</button>
-  </div>
-  <div id="dockEdit"></div>
-</footer>
+</section>
 
 <div id="toast"></div>
 
@@ -1047,7 +1173,7 @@ const CLOUD_KEY='';
 const CLOUD_COORD='gcj';
 
 /* ====== 版本号：每次发布页面时递增，左下角常驻显示 ====== */
-const VERSION='2.14';
+const VERSION='2.18';
 
 const $ = id => document.getElementById(id);
 $('verTag').textContent='v'+VERSION;
@@ -1183,10 +1309,37 @@ function openAmapWeb(){
   window.open(url,'_blank','noopener');
   toast('未检测到高德 APP · 已打开网页版');
 }
-$('miniWrap').addEventListener('click',e=>{
-  if(e.target.closest('.leaflet-control-attribution'))return;
+/* 点地图拉起高德导航 APP。
+   车速牌 / 遥测条 / 天气牌盖在地图上且是 pointer-events:none，点击会穿透到下面的地图，
+   所以再按坐标判一次：落在卡片上不算点地图。 */
+const MAP_CARDS='#page1 .ringwrap,#page1 .tele,#wx';
+function overMapCard(x,y){
+  return [...document.querySelectorAll(MAP_CARDS)].some(el=>{
+    const b=el.getBoundingClientRect();
+    return b.width>0&&b.height>0&&x>=b.left&&x<=b.right&&y>=b.top&&y<=b.bottom;
+  });
+}
+let navAt=0;
+function mapTap(x,y,target){
+  if(target.closest('.leaflet-control-attribution,.amap-copyright'))return;
+  if(overMapCard(x,y))return;
+  if(Date.now()-navAt<700)return;   /* touchend 与随后的 click 只算一次 */
+  navAt=Date.now();
   requestNav();
-});
+}
+$('miniWrap').addEventListener('click',e=>mapTap(e.clientX,e.clientY,e.target));
+/* 高德画布在 iOS 上可能吞掉合成的 click，补一个 touchend：位移小、时间短才算点按，拖地图不会触发 */
+let mtX=0,mtY=0,mtT=0,mtOk=false;
+$('miniWrap').addEventListener('touchstart',e=>{
+  const t=e.changedTouches[0];mtX=t.clientX;mtY=t.clientY;mtT=Date.now();
+  mtOk=!e.target.closest('.leaflet-control-attribution,.amap-copyright');
+},{passive:true});
+$('miniWrap').addEventListener('touchend',e=>{
+  if(!mtOk)return;
+  const t=e.changedTouches[0];
+  if(Math.abs(t.clientX-mtX)>12||Math.abs(t.clientY-mtY)>12||Date.now()-mtT>600)return;
+  mapTap(t.clientX,t.clientY,e.target);
+},{passive:true});
 
 /* ---------- 地图引擎：高德 JS SDK → 高德瓦片 → 离线示意 ---------- */
 let eng=null,fallback=false,fbCtx=null,tileErrs=0;
@@ -1235,6 +1388,10 @@ function amapEngine(){
     touchZoom:false,keyboardEnable:false,jogEnable:false,showIndoorMap:false,
     buildingAnimation:false,resizeEnable:true
   });
+  /* 地图窄于约 350px 时高德会把署名节点留空，这里补上，免得窄地图没有版权署名 */
+  const att=()=>{const c=document.querySelector('#map .amap-copyright');if(c&&!c.textContent.trim())c.textContent='© '+new Date().getFullYear()+' AutoNavi';};
+  m.on('complete',att);
+  setTimeout(att,800);
   const marker=new AMap.Marker({position:ll(g0),content:bikeEl,offset:new AMap.Pixel(-18,-18),zIndex:100});
   m.add(marker);
   let acc=null,veh=null;
@@ -1251,8 +1408,8 @@ function amapEngine(){
       else veh.setPosition(ll(g));
     },
     clearAcc(){if(acc){m.remove(acc);acc=null;}},
-    setStyle(s){m.setMapStyle(s==='light'?'amap://styles/normal':'amap://styles/dark');},
-    resize(){if(m.resize)m.resize();else if(m.setSize){const r=$('map').getBoundingClientRect();m.setSize(r.width,r.height);}}
+    setStyle(s){m.setMapStyle(s==='light'?'amap://styles/normal':'amap://styles/dark');setTimeout(att,400);},
+    resize(){if(m.resize)m.resize();else if(m.setSize){const r=$('map').getBoundingClientRect();m.setSize(r.width,r.height);}setTimeout(att,200);}
   };
 }
 
@@ -1475,33 +1632,19 @@ $('resetBtn').addEventListener('click',()=>{
   if(state.source==='demo')state.pos=routePoint(0);
   toast('行程已重置');
 });
-$('barBtn').addEventListener('click',()=>{
-  const hidden=document.body.classList.toggle('hidebar');
-  $('barBtn').classList.toggle('on',!hidden);
-  syncBarH();
-  setTimeout(()=>{if(eng)eng.resize();},60);
-});
+$('barBtn').addEventListener('click',()=>toggleBar());
 /* ---------- 重力感应自动旋转 ----------
    视口被锁在竖屏时，按手机实际朝向把整个界面转 90°/270°；
    视口本身已经跟着转就保持原样，不重复转。 */
 const ROT_EL=document.documentElement;
-let rotDeg=0,rotBarWas=null;
+let rotDeg=0;
 const applyRot=()=>{
   ROT_EL.classList.toggle('rot90',rotDeg===90);
   ROT_EL.classList.toggle('rot270',rotDeg===270);
   const w=window.innerWidth,h=window.innerHeight;
   ROT_EL.style.setProperty('--rotfit',(w>h?Math.min(1,h/w):1).toFixed(4));
-  /* 旋转后默认收起控制条；转回原方向时恢复原状 */
-  if(rotDeg){
-    if(rotBarWas===null)rotBarWas=document.body.classList.contains('hidebar');
-    document.body.classList.add('hidebar');
-    $('barBtn').classList.remove('on');
-  }else if(rotBarWas!==null){
-    document.body.classList.toggle('hidebar',rotBarWas);
-    $('barBtn').classList.toggle('on',!rotBarWas);
-    rotBarWas=null;
-  }
   syncBarH();
+  clampBar();
   setTimeout(()=>{if(eng)eng.resize();},120);
 };
 const setRot=d=>{if(d===rotDeg)return;rotDeg=d;applyRot();};
@@ -2331,24 +2474,111 @@ function dockLoad(){
 }
 function dockSave(){try{localStorage.setItem(DOCK_STORE,JSON.stringify(dockApps));}catch(e){}}
 const hasScheme=t=>/^[a-z][a-z0-9+.-]*:/i.test(t);
-function openBar(){
-  document.body.classList.remove('hidebar');
-  $('barBtn').classList.add('on');
+/* ---------- 控制台：悬浮面板 ----------
+   不占页面流，标题栏可拖动；收起后只剩一条小胶囊，位置记在本地 */
+const BAR_POS_STORE='ytdash.barpos';
+function barBox(){
+  /* 没转屏时 fixed 参照视口；转屏后 body 整体被转，参照的是跟着转的 body 盒子 */
+  const c=document.documentElement.classList;
+  if(c.contains('rot90')||c.contains('rot270'))return {w:document.body.offsetWidth,h:document.body.offsetHeight};
+  return {w:window.innerWidth,h:window.innerHeight};
+}
+function barDelta(dx,dy){
+  /* 屏幕上的位移换算成盒子里的位移 */
+  const c=document.documentElement.classList;
+  if(!c.contains('rot90')&&!c.contains('rot270'))return [dx,dy];
+  const s=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--rotfit'))||1;
+  return c.contains('rot90')?[dy/s,-dx/s]:[-dy/s,dx/s];
+}
+function clampBar(){
+  const b=$('bar');if(!b)return;
+  const {w,h}=barBox();
+  const x=Math.max(6,Math.min(parseFloat(b.style.left)||0,w-b.offsetWidth-6));
+  const y=Math.max(6,Math.min(parseFloat(b.style.top)||0,h-b.offsetHeight-6));
+  b.style.left=Math.round(x)+'px';b.style.top=Math.round(y)+'px';
+}
+function barSave(){
+  const b=$('bar');
+  try{localStorage.setItem(BAR_POS_STORE,JSON.stringify({x:parseFloat(b.style.left)||0,y:parseFloat(b.style.top)||0}));}catch(e){}
+}
+function barPlace(){
+  const b=$('bar');if(!b)return;
+  let p=null;
+  try{p=JSON.parse(localStorage.getItem(BAR_POS_STORE)||'null');}catch(e){}
+  const {w,h}=barBox();
+  if(p&&typeof p.x==='number'&&typeof p.y==='number'){b.style.left=p.x+'px';b.style.top=p.y+'px';}
+  else{
+    /* 第一次：贴右下角、让开底部导航 */
+    const dockh=parseFloat(getComputedStyle(document.body).getPropertyValue('--dockh'))||0;
+    b.style.left=Math.max(6,w-b.offsetWidth-10)+'px';
+    b.style.top=Math.max(6,h-b.offsetHeight-dockh-18)+'px';
+  }
+  clampBar();
+}
+function toggleBar(force){
+  const b=$('bar');
+  const hidden=typeof force==='boolean'?document.body.classList.toggle('hidebar',force):document.body.classList.toggle('hidebar');
+  $('barBtn').classList.toggle('on',!hidden);
   syncBarH();
-  setTimeout(()=>{if(eng)eng.resize();},60);
+  clampBar();
+  if(!hidden){const body=b.querySelector('.barbody');if(body)body.scrollTop=0;}
+  barWake();
+  return !hidden;
+}
+let barIdleTimer=null;
+function barWake(){
+  /* 收起的控制台放几秒没人碰就淡下去，别一直压在首页上；一碰屏幕就回来 */
+  const b=$('bar');if(!b)return;
+  b.classList.remove('idle');
+  clearTimeout(barIdleTimer);
+  barIdleTimer=setTimeout(()=>{if(document.body.classList.contains('hidebar'))b.classList.add('idle');},3500);
+}
+function openBar(){
+  toggleBar(false);
+  const d=$('dockEdit');
+  if(d)setTimeout(()=>d.scrollIntoView({block:'nearest'}),80);
 }
 function syncBarH(){
-  const bar=$('bar');
-  const rot=document.documentElement.classList.contains('rot90')||document.documentElement.classList.contains('rot270');
-  const h=bar.offsetHeight;
-  const r=bar.getBoundingClientRect();
-  /* 旋转后 getBoundingClientRect 的高会变成整屏，改用布局高度；旋转时控制条一定贴着盒子底边 */
-  const atBottom=rot||(r.top<window.innerHeight&&r.bottom>=window.innerHeight-2);
-  const lift=!document.body.classList.contains('hidebar')&&h>0&&atBottom?h:0;
-  document.body.style.setProperty('--barh',Math.round(lift)+'px');
-  /* 导航栏固定在屏幕底部，控制条都要给它让出位置 */
+  /* 控制台是悬浮的，不占页面流，导航栏不用为它抬升；这里只更新导航栏自己的高度 */
+  document.body.style.setProperty('--barh','0px');
   const dock=$('dock');
   document.body.style.setProperty('--dockh',(dock?dock.offsetHeight:0)+'px');
+}
+function bindBarDrag(){
+  const b=$('bar'),head=$('barHead');
+  let id=null,sx=0,sy=0,ox=0,oy=0,moved=false,onBtn=false;
+  head.addEventListener('pointerdown',e=>{
+    if(e.button)return;
+    id=e.pointerId;sx=e.clientX;sy=e.clientY;
+    ox=parseFloat(b.style.left)||0;oy=parseFloat(b.style.top)||0;moved=false;
+    onBtn=!!e.target.closest('button');
+    b.classList.add('drag');
+    try{head.setPointerCapture(id);}catch(err){}
+    e.preventDefault();
+  });
+  head.addEventListener('pointermove',e=>{
+    if(id!==e.pointerId)return;
+    const dx=e.clientX-sx,dy=e.clientY-sy;
+    if(!moved&&Math.abs(dx)+Math.abs(dy)<6)return;
+    moved=true;
+    const d=barDelta(dx,dy);
+    b.style.left=(ox+d[0])+'px';b.style.top=(oy+d[1])+'px';
+    clampBar();
+  });
+  const end=e=>{
+    if(id!==e.pointerId)return;
+    id=null;b.classList.remove('drag');
+    try{head.releasePointerCapture(e.pointerId);}catch(err){}
+    if(moved){barSave();return;}
+    /* 没拖动就是点按：收起时点胶囊任意处展开，展开时只有右上角按钮收起 */
+    if(document.body.classList.contains('hidebar'))toggleBar(false);
+    else if(onBtn)toggleBar(true);
+  };
+  head.addEventListener('pointerup',end);
+  head.addEventListener('pointercancel',e=>{if(id===e.pointerId){id=null;b.classList.remove('drag');}});
+  $('barMin').addEventListener('keydown',e=>{
+    if(e.key==='Enter'||e.key===' '){e.preventDefault();toggleBar();}
+  });
 }
 function appLaunch(app){
   const t=(app.target||'').trim();
@@ -2428,12 +2658,16 @@ function dockEditRender(){
   syncBarH();
 }
 dockLoad();dockRender();dockEditRender();
-window.addEventListener('resize',syncBarH);
+window.addEventListener('resize',()=>{syncBarH();clampBar();});
 window.addEventListener('scroll',syncBarH,{passive:true});
 if(window.ResizeObserver){
-  const ro=new ResizeObserver(syncBarH);
+  const ro=new ResizeObserver(()=>{syncBarH();clampBar();});
   ro.observe($('bar'));ro.observe($('dock'));
 }
+bindBarDrag();
+barPlace();
+barWake();
+window.addEventListener('pointerdown',barWake,true);
 
 /* ---------- 时钟 ---------- */
 const WEEK=['周日','周一','周二','周三','周四','周五','周六'];
@@ -2553,6 +2787,7 @@ function updateDOM(){
   cloudRender();
   vehBatRender();
   ringSync();
+  cockpitRender();
   wxRender();
 }
 
@@ -2595,10 +2830,23 @@ function ringSync(){
   }
 }
 
-/* ---------- 首页样式切换：环形码表 / 车速融合在地图内 / 经典卡片 ---------- */
+/* ---------- 座舱版：分段速度带 ---------- */
+function cockpitRender(){
+  if(document.body.dataset.home!=='cockpit')return;
+  const f=$('segFill');
+  if(f)f.style.width=(Math.max(0,Math.min(1,state.speed/120))*100).toFixed(1)+'%';
+  const t1=$('segT1'),t2=$('segT2'),t3=$('segT3');
+  if(t1){
+    t1.textContent=Math.round(dispSpd(25));
+    t2.textContent=Math.round(dispSpd(55));
+    t3.textContent=Math.round(dispSpd(120));
+  }
+}
+
+/* ---------- 首页样式切换：环形码表 / 车速融合在地图内 / 经典卡片 / 数字座舱 ---------- */
 const HOME_STORE='ytdash.home';
-const HOMES=['ring','map','classic'];
-const HOME_NAME={ring:'环形码表',map:'地图融合',classic:'经典卡片'};
+const HOMES=['ring','map','classic','cockpit'];
+const HOME_NAME={ring:'环形码表',map:'地图融合',classic:'经典卡片',cockpit:'数字座舱'};
 let skelNew=null;
 /* 地图卡只有一个实例，切换样式时把它挪进当前骨架 */
 function mountHome(v){

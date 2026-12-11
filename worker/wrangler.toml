@@ -2,7 +2,7 @@ name = "niu-relay"
 main = "src/index.js"
 compatibility_date = "2024-11-01"
 
-# 网页由静态资源托管（worker/public/index.html），/api/* 走 src/index.js
+# 网页由静态资源托管，/api/* 走 src/index.js
 [assets]
 directory = "./public"
 binding = "ASSETS"
@@ -14,7 +14,7 @@ NIU_SN = ""                # 默认显示的车辆 SN；页面下拉切换时用
 NIU_COUNTRY = ""           # 海外账号需要填国家码，国内账号留空
 ALLOW_ORIGIN = "*"         # 车机 APK 以 file:// 打开页面时必须跨源；访问由 API_KEY 把关
 MIN_INTERVAL = "5"         # 同一数据最少间隔多少秒才重新请求小牛
-TOKEN_TTL = "1800"         # 登录 token 复用时长（秒）
+TOKEN_TTL = "1800"         # 登录 token 复用时长
 NIU_LOGIN_BASE = "https://account.niu.com"
 NIU_LOGIN_PATH = "/v3/api/oauth2/token"
 NIU_API_BASE = "https://app-api.niu.com"

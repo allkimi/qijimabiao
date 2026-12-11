@@ -2,7 +2,7 @@
 'use strict';
 /* 小牛云端中转服务
    持有小牛账号密码换取 token，向网页只读暴露车辆数据。
-   浏览器不能直连小牛服务器（跨域 + 账号密码不能进前端），所以必须有这一层。
+   浏览器不能直连小牛服务器，所以必须有这一层。
    零依赖，Node 18+：node server/niu-proxy.js   配置见 server/config.json */
 
 const http = require('http');
@@ -14,7 +14,7 @@ const ROOT = path.resolve(__dirname, '..');
 const CFG_FILE = path.join(__dirname, 'config.json');
 const PAGE = path.join(ROOT, 'index.html');
 
-/* 小牛 App 现行接口：OAuth2 令牌（密码传 MD5）+ app_id；国内账号走 account.niu.com / app-api.niu.com */
+/* 小牛 App 现行接口：OAuth2 令牌+ app_id；国内账号走 account.niu.com / app-api.niu.com */
 const APP_ID = 'niu_ktdrr960';
 const APP_UA = 'manager/4.10.4 (android; IN2020 11);lang=zh-CN;clientIdentifier=Domestic;timezone=Asia/Shanghai;model=IN2020;deviceName=IN2020;ostype=android';
 const TRACK_UA = 'manager/1.0.0 (identifier);clientIdentifier=Domestic';
@@ -36,7 +36,7 @@ function loadConfig() {
     sn: env('NIU_SN', file.sn || ''),
     mock: flag(env('NIU_MOCK', file.mock)),
     apiKey: env('API_KEY', file.apiKey || ''),
-    /* 只在本机监听时默认允许跨源（本地直接打开 index.html 也要能连）；对外提供服务必须显式配置 */
+    /* 只在本机监听时默认允许跨源；对外提供服务必须显式配置 */
     allowOrigin: env('ALLOW_ORIGIN', file.allowOrigin !== undefined && file.allowOrigin !== '' ? file.allowOrigin : (loopback ? '*' : '')),
     minInterval: Number(env('MIN_INTERVAL', file.minInterval || 5)) * 1000,
     tokenTtl: Number(env('TOKEN_TTL', file.tokenTtl || 1800)) * 1000,
@@ -107,7 +107,7 @@ async function login() {
     const t = tk && tk.access_token;
     if (!t) throw new HttpError(502, '登录响应中没有 token');
     token = t; tokenAt = Date.now();
-    /* token_expires_in 返回的是过期时刻（秒级时间戳），不是时长；按时长算会把有效期算成几十年 */
+    /* token_expires_in 返回的是过期时刻，不是时长；按时长算会把有效期算成几十年 */
     const exp = num(tk.token_expires_in);
     tokenExp = exp ? (exp > 1e9 ? exp * 1000 : tokenAt + exp * 1000) - 60000 : 0;
     return t;
@@ -144,7 +144,7 @@ async function api(pathname, method, body, query, opts) {
 }
 
 /* ---------- 缓存 + 并发去重，避免高频打小牛服务器 ---------- */
-/* 各上游接口的缓存时长（秒）：只有 index_info 跟着页面刷新，其余都是慢变量 */
+/* 各上游接口的缓存时长：只有 index_info 跟着页面刷新，其余都是慢变量 */
 const TTL = { list: 600, bat: 60, tally: 60, detail: 21600, trips: 120, health: 1800 };
 const cache = new Map();
 function cached(key, fn, sec) {
@@ -160,7 +160,7 @@ function cached(key, fn, sec) {
   return job;
 }
 
-/* ---------- 模拟数据（未配置账号时用于联调） ---------- */
+/* ---------- 模拟数据 ---------- */
 const MOCK_SN = 'MOCK00000000001';
 function mockVehicle() {
   const now = Date.now(), t = Math.floor(now / 1000);
@@ -481,7 +481,7 @@ const server = http.createServer(async (req, res) => {
       });
     }
     if (isRead && u.pathname.startsWith('/ios/')) {
-      /* iOS 壳的热更新包：App 启动时来拉最新网页，本地化资源（vendor/图标）随包自带 */
+      /* iOS 壳的热更新包：App 启动时来拉最新网页，本地化资源随包自带 */
       const base = path.join(ROOT, 'ios');
       const rel = decodeURIComponent(u.pathname.slice(4)) || '/index.html';
       const file = path.resolve(base, '.' + (rel === '/' ? '/index.html' : rel));
@@ -517,6 +517,6 @@ server.listen(cfg.port, cfg.host, () => {
   console.log(`[niu-proxy] http://${cfg.host}:${cfg.port}/  上游 ${cfg.apiBase}  ${mode}`);
   if (cfg.host !== '127.0.0.1' && cfg.host !== 'localhost' && cfg.host !== '::1') {
     if (!cfg.apiKey) console.warn('[niu-proxy] 警告：对外监听且未设置 apiKey，任何能访问本服务的人都能读到你的车辆数据');
-    if (!cfg.allowOrigin) console.warn('[niu-proxy] 提示：未设置 allowOrigin，跨源页面（如直接打开的 index.html）无法访问');
+    if (!cfg.allowOrigin) console.warn('[niu-proxy] 提示：未设置 allowOrigin，跨源页面无法访问');
   }
 });

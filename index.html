@@ -121,7 +121,7 @@ body::before{
 .vs.warn[data-on="1"]{color:var(--amber)}
 .vs.blink{animation:sigblink 1s ease-in-out infinite alternate}
 
-/* 顶栏中间：页码指示（点按切换第 1 / 2 页） */
+/* 顶栏中间：页码指示 */
 .pagedots{display:flex;gap:2px;justify-content:center;margin-top:3px}
 .pagedots button{width:26px;height:14px;border:0;background:none;padding:0;cursor:pointer;position:relative}
 .pagedots button::before{content:'';position:absolute;left:4px;right:4px;top:5px;height:4px;border-radius:2px;background:rgba(255,255,255,.28);transition:background .2s}
@@ -201,7 +201,7 @@ body::before{
 .mode.sport{color:var(--amber);background:rgba(251,191,36,.14);border-color:rgba(251,191,36,.5)}
 .mode.over{color:var(--red);background:rgba(255,91,91,.16);border-color:rgba(255,91,91,.55)}
 
-/* 屏幕边框炫光（Siri 风格跑马灯）：彩色光带绕屏流动，主色仍跟车速档位（经济绿 / 运动橙 / 超车红） */
+/* 屏幕边框炫光：彩色光带绕屏流动，主色仍跟车速档位 */
 @property --ea{syntax:'<angle>';inherits:false;initial-value:0deg}
 body{--ec:#4ade80;--ecr:74,222,128;--e1:#4ade80;--e2:#22d3ee;--e3:#a3e635}
 body[data-mode=sport]{--ec:#fbbf24;--ecr:251,191,36;--e1:#fbbf24;--e2:#fb923c;--e3:#f472b6}
@@ -249,7 +249,7 @@ body.noglow #edge{opacity:0}
 .batbar.low i{background:linear-gradient(90deg,var(--red),var(--amber))}
 .batsub{font-size:10px;color:var(--dim);margin-top:6px;letter-spacing:.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
-/* 底部导航（跳转第三方程序） */
+/* 底部导航 */
 .dock{
   position:fixed;left:50%;bottom:calc(8px + var(--barh,0px) + var(--sab));transform:translateX(-50%);z-index:1200;
   display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:26px;
@@ -273,7 +273,7 @@ body.noglow #edge{opacity:0}
 #dockEdit select{flex:0 0 auto;width:86px}
 input.dockname{flex:0 0 auto;width:74px;min-width:0}
 input.docktarget{flex:0 0 auto;width:150px;min-width:0}
-/* 底部导航与地图引擎标签暂时隐藏（恢复时删掉这一条） */
+/* 底部导航与地图引擎标签暂时隐藏 */
 .dock,#dockEdit,#engChip{display:none}
 
 /* 天气 */
@@ -289,7 +289,7 @@ input.docktarget{flex:0 0 auto;width:150px;min-width:0}
 .wx.off{opacity:.6}
 .wx.off svg{color:var(--dim)}
 
-/* 迷你地图（与导航融合） */
+/* 迷你地图 */
 .mapcard{position:relative;flex:0 0 auto;height:clamp(220px,44vh,360px);display:flex;flex-direction:column;overflow:hidden;cursor:pointer;transition:border-color .2s, box-shadow .2s}
 .mapcard:hover{border-color:var(--blue);box-shadow:0 0 20px rgba(59,157,255,.4)}
 .mapbody{position:relative;flex:1 1 auto;min-height:0;overflow:hidden}
@@ -413,7 +413,7 @@ output{font-family:var(--digit);font-weight:700;color:var(--cyan);font-size:12px
 #toast.warn{border-color:var(--amber);box-shadow:0 0 24px rgba(251,191,36,.35)}
 #toast.err{border-color:var(--red);box-shadow:0 0 24px rgba(255,91,91,.4)}
 
-/* 竖屏排版；旋转模式（.rot90/.rot270）下视口仍是竖屏但盒子是横的，所以这里要排除掉 */
+/* 竖屏排版；旋转模式下视口仍是竖屏但盒子是横的，所以这里要排除掉 */
 @media (orientation:portrait),(max-width:620px){
   html:not(.rot90):not(.rot270) body{overflow:auto}
   html:not(.rot90):not(.rot270) .stage{flex:0 0 auto;grid-template-columns:1fr;gap:12px;padding:4px calc(16px + var(--sar)) calc(74px + var(--sab)) calc(16px + var(--sal))}
@@ -516,7 +516,7 @@ output{font-family:var(--digit);font-weight:700;color:var(--cyan);font-size:12px
   html:not(.rot90):not(.rot270) .clock{font-size:24px}
   html:not(.rot90):not(.rot270) .tripcard{grid-template-columns:1fr 1fr}
 }
-/* 更窄的屏（375 宽）：车/机图标缩一号，胶囊内边距收紧，保证两个胶囊还在同一行 */
+/* 更窄的屏：车/机图标缩一号，胶囊内边距收紧，保证两个胶囊还在同一行 */
 @media (max-width:380px){
   html:not(.rot90):not(.rot270) .siggrp em{padding:0 5px}
   html:not(.rot90):not(.rot270) .siggrp em svg{width:15px;height:15px}
@@ -525,10 +525,10 @@ output{font-family:var(--digit);font-weight:700;color:var(--cyan);font-size:12px
   html:not(.rot90):not(.rot270) .siggrp.dev{background:rgba(34,211,238,.16);box-shadow:inset 0 0 0 1px rgba(34,211,238,.36),0 8px 22px rgba(0,0,0,.34)}
 }
 
-/* ---------- 旋转模式：视口仍是竖屏（手机竖屏锁定）时把整个界面转 90°/270° 横着看 ---------- */
+/* ---------- 旋转模式：视口仍是竖屏时把整个界面转 90°/270° 横着看 ---------- */
 html.rot90 body{position:fixed;left:100vw;top:0;width:100vh;height:100vw;transform-origin:0 0;transform:rotate(90deg)}
 html.rot270 body{position:fixed;left:0;top:100vh;width:100vh;height:100vw;transform-origin:0 0;transform:rotate(-90deg)}
-/* 视口本身是横屏（打包后的 App、手机横着拿）时也能转：盒子绕中心转 90°/270°，再按 --rotfit 缩到刚好装下 */
+/* 视口本身是横屏时也能转：盒子绕中心转 90°/270°，再按 --rotfit 缩到刚好装下 */
 @media (orientation:landscape){
   html.rot90 body{left:50%;top:50%;width:100vw;height:100vh;transform-origin:50% 50%;transform:translate(-50%,-50%) rotate(90deg) scale(var(--rotfit,1))}
   html.rot270 body{left:50%;top:50%;width:100vw;height:100vh;transform-origin:50% 50%;transform:translate(-50%,-50%) rotate(-90deg) scale(var(--rotfit,1))}
@@ -538,7 +538,7 @@ html.rot270 body{position:fixed;left:0;top:100vh;width:100vh;height:100vw;transf
 html.rot90{--sat:env(safe-area-inset-right,0px);--sab:env(safe-area-inset-left,0px);--sal:env(safe-area-inset-top,0px);--sar:env(safe-area-inset-bottom,0px)}
 html.rot270{--sat:env(safe-area-inset-left,0px);--sab:env(safe-area-inset-right,0px);--sal:env(safe-area-inset-bottom,0px);--sar:env(safe-area-inset-top,0px)}
 html.rot90 .dock,html.rot270 .dock{max-width:calc(100vh - 24px)}
-/* 旋转后盒子是横的，套用横屏紧凑排版（vw/vh 互换：盒子的宽=视口高） */
+/* 旋转后盒子是横的，套用横屏紧凑排版 */
 @media (orientation:portrait),(max-width:620px){
   html.rot90 .topbar,html.rot270 .topbar{padding:calc(8px + var(--sat)) calc(12px + var(--sar)) 6px calc(12px + var(--sal));gap:8px}
   html.rot90 .clock,html.rot270 .clock{font-size:22px}
@@ -602,7 +602,7 @@ html.rot90 .dock,html.rot270 .dock{max-width:calc(100vh - 24px)}
   html.rot90 #bar,html.rot270 #bar{position:fixed;left:0;right:0;bottom:calc(var(--dockh,50px) + 12px + var(--sab));z-index:1500;padding:8px calc(12px + var(--sar)) calc(8px + var(--sab)) calc(12px + var(--sal));gap:6px 8px;max-height:calc(100vw - var(--dockh,50px) - 26px);overflow:auto;box-shadow:0 -12px 30px rgba(0,0,0,.55)}
   html.rot90 #toast,html.rot270 #toast{bottom:calc(66px + var(--sab))}
 }
-/* 盒子够宽（旋转后盒宽 = 视口高）就把时间和日期放大一点 */
+/* 盒子够宽就把时间和日期放大一点 */
 @media (orientation:portrait) and (min-height:820px){
   html.rot90 .clock,html.rot270 .clock{font-size:26px}
   html.rot90 .date,html.rot270 .date{font-size:12px}
@@ -646,7 +646,7 @@ body[data-home="ring"] #page1 .mapcard{grid-area:map;height:auto;min-height:0;fl
 body[data-home="ring"] #page1 .wx{margin-top:0}
 
 /* ===== 首页样式 B：车速融合在地图内 =====
-   横屏 / 旋转 / 桌面：地图铺满整页，车速牌收在左上角、天气牌在右上角，遥测条压在地图底部（高德署名下方留空） */
+   横屏 / 旋转 / 桌面：地图铺满整页，车速牌收在左上角、天气牌在右上角，遥测条压在地图底部 */
 body[data-home="map"] #page1{
   position:relative;flex:1 1 auto;min-height:0;display:grid;
   grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);
@@ -737,7 +737,7 @@ body[data-home="map"] #page1 .spdbar i{
   html:not(.rot90):not(.rot270) #page1 .tele .tcell .val.sm{font-size:11px}
 }
 
-/* 矮屏（横置手机）：码表牌收窄贴左上，不遮车辆箭头 */
+/* 矮屏：码表牌收窄贴左上，不遮车辆箭头 */
 @media (max-height:420px){
   body[data-home="map"] #page1 .gauge{padding:8px 10px}
   body[data-home="map"] #page1 .wx{top:8px;right:10px}
@@ -1033,15 +1033,15 @@ try{
 'use strict';
 /* ====== 高德开放平台密钥：填入后自动启用高德 JS SDK 地图 ======
    AMAP_KEY      Web端(JS API) Key，在 lbs.amap.com 控制台创建
-   AMAP_SECURITY 安全密钥 securityJsCode（高德 2.0 开启安全密钥时填写）
+   AMAP_SECURITY 安全密钥 securityJsCode
    留空则使用免 Key 的高德瓦片地图 */
 const AMAP_KEY='';
 const AMAP_SECURITY='';
 
 /* ====== 小牛云端中转服务 ======
-   CLOUD_URL    中转服务地址；留空表示与本页同源（由 server/niu-proxy.js 托管时）
+   CLOUD_URL    中转服务地址；留空表示与本页同源
    CLOUD_KEY    中转服务配置了 apiKey 时填写
-   CLOUD_COORD  车辆定位坐标系：'gcj' 高德/国测局（默认）| 'wgs' 原始 GPS */
+   CLOUD_COORD  车辆定位坐标系：'gcj' 高德/国测局| 'wgs' 原始 GPS */
 const CLOUD_URL='';
 const CLOUD_KEY='';
 const CLOUD_COORD='gcj';
@@ -1361,7 +1361,7 @@ function initMap(){
 }
 window.addEventListener('resize',()=>{if(eng)eng.resize();});
 
-/* ---------- 顶栏状态图标：只显示图标 + 颜色（绿=正常 / 红=异常 / 灰=不可用） ---------- */
+/* ---------- 顶栏状态图标：只显示图标 + 颜色 ---------- */
 function setSig(id,cls,blink,title){
   const el=$(id);
   if(!el)return;
@@ -1403,7 +1403,7 @@ function setSource(src){
     if(eng)eng.clearAcc();
     state.demoDist=0;state.speed=0;
     if(src==='demo')state.pos=routePoint(0);
-    else toast('使用车辆上报的位置（每 10 秒更新一次）');
+    else toast('使用车辆上报的位置');
     setTimeout(wxFetch,300);
   }
 }
@@ -1482,8 +1482,8 @@ $('barBtn').addEventListener('click',()=>{
   setTimeout(()=>{if(eng)eng.resize();},60);
 });
 /* ---------- 重力感应自动旋转 ----------
-   视口被锁在竖屏（iPhone 开了竖屏锁定、App 锁竖屏）时，按手机实际朝向把整个界面转 90°/270°；
-   视口本身已经跟着转（没锁）就保持原样，不重复转。 */
+   视口被锁在竖屏时，按手机实际朝向把整个界面转 90°/270°；
+   视口本身已经跟着转就保持原样，不重复转。 */
 const ROT_EL=document.documentElement;
 let rotDeg=0,rotBarWas=null;
 const applyRot=()=>{
@@ -1510,7 +1510,7 @@ function onOrient(e){
   if(typeof g!=='number'||typeof b!=='number')return;
   /* 视口已经是横的：系统已经跟着转了，不要再转 */
   if(window.innerWidth>window.innerHeight){setRot(0);return;}
-  /* gamma>0 右边朝下（顶部朝右）→ 界面转 -90°；gamma<0 左边朝下 → 转 +90°；接近竖直且正面朝上 → 原方向 */
+  /* gamma>0 右边朝下→ 界面转 -90°；gamma<0 左边朝下 → 转 +90°；接近竖直且正面朝上 → 原方向 */
   if(g>55)setRot(270);
   else if(g<-55)setRot(90);
   else if(Math.abs(g)<32&&Math.abs(b)>38)setRot(0);
@@ -1541,7 +1541,7 @@ function enableMotion(){
     }).catch(()=>{});
   }else{askAccel();attach();}
 }
-/* 刚点出来的提示（比如「先填号码」）不要被这条盖掉 */
+/* 刚点出来的提示不要被这条盖掉 */
 function motionToast(msg){if(Date.now()-toastAt>1500)toast(msg);}
 ['touchend','click','pointerup'].forEach(t=>document.addEventListener(t,enableMotion,{passive:true}));
 window.addEventListener('resize',()=>{if(rotDeg)applyRot();});
@@ -1622,7 +1622,7 @@ $('wallReset').addEventListener('click',()=>{
 });
 $('wallUpload').addEventListener('click',()=>$('wallFile').click());
 
-/* iOS 壳才有：手动强制更新（由原生下载服务器上的最新网页并重载） */
+/* iOS 壳才有：手动强制更新 */
 const otaBridge=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.ytdashUpdate;
 if(otaBridge){
   const b=$('otaBtn');
@@ -1690,7 +1690,7 @@ function cloudApply(d){
   const has=!!d&&d.lat!==null&&d.lng!==null;
   $('vehOpt').disabled=!has;
   if(eng)eng.setVeh(has?cloudGcj(d):null);
-  /* 本机定位不可用（无能力或被拒绝）时，直接用车辆上报的位置 */
+  /* 本机定位不可用时，直接用车辆上报的位置 */
   if(has&&(!navigator.geolocation||state.gpsDenied)&&!state.srcManual&&state.source==='demo')setSource('cloud');
   p2Render();
   if(page===2)cloudExtras(false);
@@ -1716,7 +1716,7 @@ function tireStatus(st){
   const base=st.connected?'已连接':(st.paired?'已配对':'未连接');
   return on.length?base+' · '+on.join('/'):base;
 }
-/* 取不到的字段（--）直接不显示；整张卡没有可显示内容时隐藏 */
+/* 取不到的字段直接不显示；整张卡没有可显示内容时隐藏 */
 function kvHtml(rows){
   let h='';
   for(const r of rows)if(r[1]!=='--')h+='<dt>'+esc(r[0])+'</dt><dd>'+esc(r[1])+'</dd>';
@@ -1888,7 +1888,7 @@ function vstatRender(){
   };
   set('vsChg',d.charging,'充电：'+(d.charging?'充电中':'未充电'),d.charging?'warn':'');
   set('vsAcc',d.accOn,'通电：'+(d.accOn?'已通电':'未通电'));
-  set('vsLock',d.locked,'锁车：'+(d.locked?'已锁':'未锁')+'（接口 lockStatus='+dash(d.lockStatus)+'，含义待与 App 核对）');
+  set('vsLock',d.locked,'锁车：'+(d.locked?'已锁':'未锁'));
   set('vsFort',d.fortification,'设防：'+(d.fortification?'已设防':'未设防'));
 }
 /* 顶栏右侧：车辆自身的 GPS / 移动网络信号 */
@@ -1987,7 +1987,7 @@ function cloudRender(){
     else if(cloud.status==='error'){cls='bad';blink=true;tip='云端：连接失败';}
     else if(!d){cls='warn';blink=true;tip='云端：连接中';}
     else if(stale){cls='warn';tip='云端：数据过期';}
-    else{cls='ok';tip='云端：在线'+(cloud.mock?'（模拟数据）':'');}
+    else{cls='ok';tip='云端：在线';}
   }
   setSig('cloudPill',cls,blink,tip);
   vstatRender();
@@ -2038,7 +2038,7 @@ document.addEventListener('touchend',e=>{
   const p=e.changedTouches[0],dx=p.clientX-swX,dy=p.clientY-swY;
   if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.6)setPage(dx<0?2:1);
 },{passive:true});
-/* 首页样式切换：双击首页空白处（地图、天气牌、控件除外）。
+/* 首页样式切换：双击首页空白处。
    不用上下滑动——竖屏要滚动页面、地图要拖动，滑动手势会互相抢 */
 let htT=0,htX=0,htY=0,htOk=false,htLast=0;
 const HOME_BLOCK='#miniWrap,#wx,#bar,.dock,.wallpanel,button,input,select,textarea,a';
@@ -2080,12 +2080,12 @@ $('cloudRef').addEventListener('click',()=>{
   });
 });
 
-/* ---------- 惯导补速：GPS 丢失（隧道/高架）时用加速度计短时推算车速 ---------- */
-const IMU_TAU=25;   // 推算车速的衰减时间常数（秒），防止积分漂移发散
-const IMU_STILL_A=.2;     // 线性加速度幅值低于此值视为「没动」（m/s²）
+/* ---------- 惯导补速：GPS 丢失时用加速度计短时推算车速 ---------- */
+const IMU_TAU=25;   // 推算车速的衰减时间常数，防止积分漂移发散
+const IMU_STILL_A=.2;     // 线性加速度幅值低于此值视为「没动」
 const IMU_STILL_MS=1500;  // 连续不动多久才认定已停车
 const IMU_LOCK_MAX=10;    // 只在报告车速本身很低时才允许锁零，匀速巡航不会被误判
-const IMU_BRIDGE_MAX=8;   // 两次上报之间惯导修正的最大幅度（km/h），误差有上限
+const IMU_BRIDGE_MAX=8;   // 两次上报之间惯导修正的最大幅度，误差有上限
 const imu={on:false,drive:false,last:0,hasG:false,gx:0,gy:0,gz:0,
   v:0,dx:0,dy:0,prev:null,anchor:null,still:0,lock:false,bridge:false,
   n:0,sa:0,sb:0,saa:0,sbb:0,say:0,sby:0,syy:0,axis:null,sign:1};
@@ -2147,7 +2147,7 @@ function onMotion(e){
     if(imu.drive)imu.v*=Math.exp(-dt/IMU_TAU);
   }
 }
-/* 两次上报之间的辅助：停车时锁零（消除 GPS 漂移），行驶中用惯导把车速变化补上 */
+/* 两次上报之间的辅助：停车时锁零，行驶中用惯导把车速变化补上 */
 function imuAssist(target){
   imu.lock=false;imu.bridge=false;
   if(!imu.on)return target;
@@ -2163,7 +2163,7 @@ function imuAssist(target){
 }
 if(window.DeviceMotionEvent)window.addEventListener('devicemotion',onMotion,{passive:true});
 
-/* ---------- 实时天气：Open-Meteo 公共数据（免密钥），中转服务可兜底 ---------- */
+/* ---------- 实时天气：Open-Meteo 公共数据，中转服务可兜底 ---------- */
 const WX_STORE='ytdash.wx';
 const WX_URL='https://api.open-meteo.com/v1/forecast';
 const WX_ICONS={
@@ -2260,7 +2260,7 @@ $('page1').addEventListener('click',e=>{
   wxFetch().then(()=>toast(wx.err?'天气刷新失败: '+wx.err:'天气已更新',wx.err?'warn':''));
 });
 
-/* ---------- 车辆电池卡（左栏顶部，数据来自云端） ---------- */
+/* ---------- 车辆电池卡 ---------- */
 function vehBatRender(){
   const d=cloud.data;
   const soc=d&&typeof d.soc==='number'?Math.max(0,Math.min(100,d.soc)):null;
@@ -2294,7 +2294,7 @@ netRender();
 
 
 /* ---------- 底部导航：跳转第三方程序 ----------
-   目标只能填 URL scheme（如 carplay://、iosamap://），iOS 只认 scheme；电话图标填号码 */
+   目标只能填 URL scheme，iOS 只认 scheme；电话图标填号码 */
 const DOCK_STORE='ytdash.dock';
 const DOCK_SEED_STORE='ytdash.dockseed';
 const DOCK_SEED=2;
@@ -2346,7 +2346,7 @@ function syncBarH(){
   const atBottom=rot||(r.top<window.innerHeight&&r.bottom>=window.innerHeight-2);
   const lift=!document.body.classList.contains('hidebar')&&h>0&&atBottom?h:0;
   document.body.style.setProperty('--barh',Math.round(lift)+'px');
-  /* 导航栏固定在屏幕底部，控制条（浮层或流内）都要给它让出位置 */
+  /* 导航栏固定在屏幕底部，控制条都要给它让出位置 */
   const dock=$('dock');
   document.body.style.setProperty('--dockh',(dock?dock.offsetHeight:0)+'px');
 }
@@ -2376,7 +2376,7 @@ function dockRender(){
   dockApps.forEach(app=>{
     const b=document.createElement('button');
     b.className='dockapp'+(app.target?'':' empty');
-    b.title=app.target?(app.name||'程序')+' → '+app.target:(app.name||'程序')+'（未设置目标）';
+    b.title=app.target?(app.name||'程序')+' → '+app.target:(app.name||'程序');
     b.setAttribute('aria-label',app.name||'程序');
     b.innerHTML='<svg viewBox="0 0 24 24">'+DOCK_ICONS[app.icon]+'</svg><span></span>';
     b.querySelector('span').textContent=app.name||'程序';
@@ -2600,7 +2600,7 @@ const HOME_STORE='ytdash.home';
 const HOMES=['ring','map','classic'];
 const HOME_NAME={ring:'环形码表',map:'地图融合',classic:'经典卡片'};
 let skelNew=null;
-/* 地图卡只有一个实例（Leaflet/高德不能重建），切换样式时把它挪进当前骨架 */
+/* 地图卡只有一个实例，切换样式时把它挪进当前骨架 */
 function mountHome(v){
   const p1=$('page1'),map=$('miniWrap');
   if(v==='classic'){

@@ -1,18 +1,18 @@
 /* 小牛云端中转 · Cloudflare Worker 版
    与 server/niu-proxy.js 同一套只读接口，配置改用 Worker 变量与密钥：
-   密钥（wrangler secret put，不要写进 wrangler.toml）：NIU_ACCOUNT / NIU_PASSWORD / API_KEY
-   变量（wrangler.toml [vars]）：NIU_MOCK / NIU_SN / NIU_COUNTRY / ALLOW_ORIGIN / MIN_INTERVAL /
+   密钥：NIU_ACCOUNT / NIU_PASSWORD / API_KEY
+   变量：NIU_MOCK / NIU_SN / NIU_COUNTRY / ALLOW_ORIGIN / MIN_INTERVAL /
                                 TOKEN_TTL / NIU_LOGIN_BASE / NIU_LOGIN_PATH / NIU_API_BASE / NIU_APP_ID / NIU_UA
    网页由 [assets] 静态资源托管，/api/* 走本 Worker。 */
 
-/* 小牛 App 现行接口：OAuth2 令牌（密码传 MD5）+ app_id；国内账号走 account.niu.com / app-api.niu.com */
+/* 小牛 App 现行接口：OAuth2 令牌+ app_id；国内账号走 account.niu.com / app-api.niu.com */
 const APP_ID = 'niu_ktdrr960';
 const APP_UA = 'manager/4.10.4 (android; IN2020 11);lang=zh-CN;clientIdentifier=Domestic;timezone=Asia/Shanghai;model=IN2020;deviceName=IN2020;ostype=android';
 const TRACK_UA = 'manager/1.0.0 (identifier);clientIdentifier=Domestic';
 const CACHE_ORIGIN = 'https://niu-cache.internal';
-const CACHE_KEEP = 21600;    // 缓存条目在 Cache API 里的存活秒数（取最长的那个 TTL）
+const CACHE_KEEP = 21600;    // 缓存条目在 Cache API 里的存活秒数
 const STALE_OK = 300000;     // 上游出错时最多退回 5 分钟内的旧值
-/* 各上游接口的缓存时长（秒）：只有 index_info 跟着页面刷新，其余都是慢变量 */
+/* 各上游接口的缓存时长：只有 index_info 跟着页面刷新，其余都是慢变量 */
 const TTL = { list: 600, bat: 60, tally: 60, detail: 21600, trips: 120, health: 1800 };
 
 /* Worker 里没有 Node crypto，登录要用的 MD5 只能自己实现 */
@@ -52,7 +52,7 @@ function md5(str) {
   return Array.from(new Uint8Array(out.buffer)).map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
-/* Cache API 在本 isolate 内不可用时（本地 Node 调试）退回内存 Map */
+/* Cache API 在本 isolate 内不可用时退回内存 Map */
 const CACHE = (typeof caches !== 'undefined' && caches.default) ? caches.default : null;
 const memCache = new Map();
 const inflight = new Map();
@@ -243,7 +243,7 @@ function createRelay(env) {
     }
   }
 
-  /* ---------- 模拟数据（未配置账号时用于联调） ---------- */
+  /* ---------- 模拟数据 ---------- */
   const MOCK_SN = 'MOCK00000000001';
   function mockVehicle() {
     const now = Date.now(), t = Math.floor(now / 1000);

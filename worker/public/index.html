@@ -390,6 +390,7 @@ body.hidebar #bar .barbody,body.hidebar #bar .p2head b,body.hidebar #bar .p2head
 body.hidebar .barmin svg{display:block}
 body.hidebar .barmin i{display:none}
 .grp{display:flex;align-items:center;gap:7px;min-width:0}
+.grp.wrap{flex-wrap:wrap}
 .grp.grow{flex:1 1 180px;min-width:min-content}
 .glal,.glab{font-size:11px;color:var(--dim);letter-spacing:1px;white-space:nowrap}
 .seg{display:flex;gap:3px}
@@ -772,25 +773,149 @@ body[data-home="cockpit"] #page1 .gbat em{grid-area:sub;justify-self:end;font-st
 body[data-home="cockpit"] #page1 .vbghost{grid-area:bar;display:block;height:6px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden}
 body[data-home="cockpit"] #page1 .vbghost i{display:block;height:100%;width:0;border-radius:3px;background:linear-gradient(90deg,var(--green),var(--cyan));transition:width .4s}
 body[data-home="cockpit"] #page1 .vbghost.low i{background:linear-gradient(90deg,var(--red),var(--amber))}
-body[data-home="cockpit"] #page1 .wx{margin-top:0;align-self:flex-start}
+body[data-home="cockpit"] #page1 .wx{position:absolute;top:0;right:0;margin:0;padding:5px 12px;font-size:12px;gap:6px}
+body[data-home="cockpit"] #page1 .wx svg{width:16px;height:16px}
+body[data-home="cockpit"] #page1 .wx b{font-size:14px}
+body[data-home="cockpit"] #page1 .wx small{display:none}
 body[data-home="cockpit"] #page1 .mapcard{grid-area:map;height:auto;min-height:0;flex:1 1 auto;border-radius:26px}
 body[data-home="cockpit"] #page1 .tele{
   background:none;border:0;border-radius:0;padding:2px 0;
   -webkit-backdrop-filter:none;backdrop-filter:none;
 }
-/* 分段速度带：整条切成 30 段，点亮到当前车速 */
-.segwrap{position:relative;height:16px}
+/* 分段速度带：整条切成 30 段，底色按档位分三段，点亮到当前车速，白色指针压在车速上。
+   点亮段按档位着色，所以一眼能看出现在落在哪一档；整条带一层柔光。 */
+.segwrap{position:relative;height:16px;filter:drop-shadow(0 0 6px rgba(255,255,255,.2))}
 .segbar{
-  position:absolute;inset:0;border-radius:8px;background:rgba(255,255,255,.1);overflow:hidden;
+  position:absolute;inset:0;border-radius:8px;overflow:hidden;
+  background:linear-gradient(90deg,
+    rgba(74,222,128,.24) 0 20.83%,
+    rgba(251,191,36,.24) 20.83% 45.83%,
+    rgba(255,91,91,.24) 45.83% 100%);
   -webkit-mask-image:repeating-linear-gradient(90deg,#000 0 calc(100%/30 - 3px),transparent 0 calc(100%/30));
   mask-image:repeating-linear-gradient(90deg,#000 0 calc(100%/30 - 3px),transparent 0 calc(100%/30));
 }
-.segbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,rgba(var(--ecr),.5),var(--ec));transition:width .25s}
+.segbar i{
+  display:block;height:100%;width:100%;
+  background:linear-gradient(90deg,var(--green) 0 20.83%,var(--amber) 20.83% 45.83%,var(--red) 45.83% 100%);
+  clip-path:inset(0 100% 0 0);transition:clip-path .25s;
+}
 .segmk{position:absolute;top:-3px;bottom:-3px;width:2px;margin-left:-1px;border-radius:1px;background:rgba(255,255,255,.55)}
+.seghead{position:absolute;top:-5px;bottom:-5px;left:0;width:3px;margin-left:-1.5px;border-radius:2px;background:#fff;box-shadow:0 0 8px rgba(255,255,255,.9);transition:left .25s}
 .segticks{position:relative;height:12px;font-family:var(--num);font-weight:700;font-size:10px;color:var(--dim);font-variant-numeric:tabular-nums}
-.segticks span{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap}
+.segticks span{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap;transition:color .3s}
 .segticks span:first-child{left:0;transform:none}
 .segticks span:last-child{left:auto;right:0;transform:none}
+#segT1{color:rgba(251,191,36,.62)}
+#segT2{color:rgba(255,91,91,.62)}
+.cockpit[data-zone="0"] .segticks span:first-child{color:var(--green)}
+.cockpit[data-zone="1"] #segT1{color:var(--amber)}
+.cockpit[data-zone="2"] #segT2{color:var(--red)}
+
+/* ===== 首页样式 E：全景 HUD =====
+   放弃环形码表、分段速度带和遥测卡片：地图整幅铺到屏幕边缘，
+   底部是一条没有卡片的仪表坞——大车速 + 滑动刻度尺+ 文字数据带。
+   参考 CarPlay Ultra 仪表：数字压在视觉中心、小部件文字优先、不用卡片底。 */
+.evo,.evotop,.evodock{display:none}
+body[data-home="evo"] .evo{display:contents}
+body[data-home="evo"] #page1:not([hidden]){
+  position:relative;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;
+  flex:1 1 auto;min-height:0;gap:0;padding:0;overflow:hidden;
+}
+body[data-home="evo"] #page1 .mapcard{
+  grid-row:1;height:auto;min-height:0;flex:none;
+  border:0;border-radius:0;box-shadow:none;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;
+}
+body[data-home="evo"] #page1 .mapbody{border-radius:0}
+body[data-home="evo"] #page1 .mchip.tl{display:none}
+body[data-home="evo"] #page1 .evotop{
+  display:flex;justify-content:space-between;align-items:flex-start;gap:10px;pointer-events:none;
+  position:absolute;z-index:3;top:12px;left:calc(14px + var(--sal));right:calc(14px + var(--sar));
+}
+body[data-home="evo"] #page1 .evotop>*{pointer-events:auto}
+body[data-home="evo"] #page1 .mode{
+  margin:0;padding:6px 12px;font-size:12px;letter-spacing:.14em;white-space:nowrap;
+  background:rgba(9,12,18,.66);border-color:rgba(var(--ecr),.55);
+}
+body[data-home="evo"] #page1 .mode .mdot{width:7px;height:7px}
+body[data-home="evo"] #page1 .wx{margin:0;padding:6px 12px;font-size:12px;background:rgba(9,12,18,.66)}
+body[data-home="evo"] #page1 .wx svg{width:16px;height:16px}
+body[data-home="evo"] #page1 .wx b{font-size:14px}
+body[data-home="evo"] #page1 .wx small{display:none}
+
+body[data-home="evo"] #page1 .evodock{
+  grid-row:2;position:relative;z-index:2;min-width:0;
+  display:flex;flex-direction:column;gap:10px;
+  padding:14px calc(20px + var(--sar)) calc(14px + var(--sab)) calc(20px + var(--sal));
+  background:linear-gradient(180deg,rgba(8,11,17,.94),rgba(8,11,17,.99));
+  border-top:1px solid rgba(var(--ecr),.55);
+  box-shadow:0 -18px 40px rgba(0,0,0,.45);
+}
+body[data-home="evo"] #page1 .evorow{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;min-width:0}
+body[data-home="evo"] #page1 .evospeed{display:flex;align-items:flex-end;gap:10px;line-height:1;min-width:0}
+body[data-home="evo"] #page1 .speednum{font-size:clamp(88px,24vw,140px);line-height:.82;letter-spacing:-.03em}
+body[data-home="evo"] #page1 .speedunit{margin:0 0 10px;font-size:15px;letter-spacing:.24em}
+body[data-home="evo"] #page1 .evoside{display:flex;flex-direction:column;align-items:flex-end;gap:4px;min-width:0}
+body[data-home="evo"] #page1 .evobat{display:flex;align-items:center;gap:8px}
+body[data-home="evo"] #page1 .evobat b{font-family:var(--num);font-weight:800;font-style:italic;font-size:26px;color:var(--cyan);line-height:1}
+body[data-home="evo"] #page1 .evobat b small{font-family:var(--sans);font-size:12px;font-style:normal;color:#c9d2e3;margin-left:2px}
+body[data-home="evo"] #page1 .evobat .vbghost{display:block;width:56px;height:4px;border-radius:2px;background:rgba(255,255,255,.12);overflow:hidden}
+body[data-home="evo"] #page1 .evobat .vbghost i{display:block;height:100%;width:0;border-radius:2px;background:linear-gradient(90deg,var(--green),var(--cyan));transition:width .4s}
+body[data-home="evo"] #page1 .evobat .vbghost.low i{background:linear-gradient(90deg,var(--red),var(--amber))}
+body[data-home="evo"] #page1 .evoside em{font-style:normal;font-size:11px;color:var(--dim);letter-spacing:.04em;white-space:nowrap}
+
+/* 滑动刻度尺：刻度条跟着车速平移，指针固定在正中 */
+.evotape{
+  position:relative;height:44px;overflow:hidden;
+  -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 20%,#000 80%,transparent 100%);
+  mask-image:linear-gradient(90deg,transparent 0,#000 20%,#000 80%,transparent 100%);
+}
+.evotape-in{position:absolute;left:50%;top:0;height:100%;transition:transform .2s linear;will-change:transform}
+.evotape-in i{position:absolute;bottom:0;width:2px;height:8px;margin-left:-1px;border-radius:1px;background:rgba(255,255,255,.26)}
+.evotape-in i.maj{height:16px;background:rgba(255,255,255,.55)}
+.evotape-in i.z1{background:rgba(251,191,36,.5)}
+.evotape-in i.z2{background:rgba(255,91,91,.5)}
+.evotape-in i.z1.maj{background:rgba(251,191,36,.85)}
+.evotape-in i.z2.maj{background:rgba(255,91,91,.85)}
+.evotape-in b{position:absolute;bottom:26px;transform:translateX(-50%);font-family:var(--num);font-weight:700;font-size:11px;line-height:1;color:var(--dim);font-variant-numeric:tabular-nums}
+.evoneedle{position:absolute;left:50%;bottom:0;width:2px;height:20px;margin-left:-1px;border-radius:1px;background:#fff;box-shadow:0 0 10px rgba(255,255,255,.9)}
+.evoneedle::before{content:'';position:absolute;left:50%;top:-6px;width:9px;height:6px;margin-left:-4.5px;background:#fff;clip-path:polygon(50% 100%,0 0,100% 0)}
+
+/* 文字数据带：不用卡片，标签小、数值亮；每条 4 列对齐，标签在上、数值在下 */
+.evoribs{display:flex;flex-direction:column;gap:8px;min-width:0}
+.evoribbon{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 10px;min-width:0}
+.evoribbon[hidden]{display:none}
+.evoribbon span{display:grid;grid-template-columns:auto auto;justify-content:start;align-items:baseline;column-gap:4px;min-width:0}
+.evoribbon i{grid-column:1 / -1;font-style:normal;font-size:10px;line-height:1.3;color:var(--dim);letter-spacing:.06em;white-space:nowrap}
+.evoribbon b{font-family:var(--num);font-weight:800;font-style:italic;font-size:16px;color:#eef3fb;line-height:1.2;font-variant-numeric:tabular-nums;white-space:nowrap}
+.evoribbon small{font-size:10px;color:#9aa6bb;white-space:nowrap}
+
+/* 横屏 / 旋转模式：仪表坞改成一行——车速 | 刻度尺 | 电量，数据带在下面并排 */
+@media (orientation:landscape){
+  body[data-home="evo"] #page1 .evodock{
+    display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:'spd tape side' 'ribs ribs ribs';
+    align-items:end;column-gap:20px;row-gap:8px;
+    padding:10px calc(20px + var(--sar)) calc(10px + var(--sab)) calc(20px + var(--sal));
+  }
+  body[data-home="evo"] #page1 .evorow{display:contents}
+  body[data-home="evo"] #page1 .evospeed{grid-area:spd}
+  body[data-home="evo"] #page1 .evotape{grid-area:tape;align-self:center}
+  body[data-home="evo"] #page1 .evoside{grid-area:side}
+  body[data-home="evo"] #page1 .evoribs{grid-area:ribs;flex-direction:row;gap:20px}
+  body[data-home="evo"] #page1 .evoribs .evoribbon{flex:1 1 0}
+  body[data-home="evo"] #page1 .speednum{font-size:clamp(64px,min(20vh,20vw),110px)}
+}
+html.rot90 body[data-home="evo"] #page1 .evodock,html.rot270 body[data-home="evo"] #page1 .evodock{
+  display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:'spd tape side' 'ribs ribs ribs';
+  align-items:end;column-gap:20px;row-gap:8px;
+  padding:10px calc(20px + var(--sar)) calc(10px + var(--sab)) calc(20px + var(--sal));
+}
+html.rot90 body[data-home="evo"] #page1 .evorow,html.rot270 body[data-home="evo"] #page1 .evorow{display:contents}
+html.rot90 body[data-home="evo"] #page1 .evospeed,html.rot270 body[data-home="evo"] #page1 .evospeed{grid-area:spd}
+html.rot90 body[data-home="evo"] #page1 .evotape,html.rot270 body[data-home="evo"] #page1 .evotape{grid-area:tape;align-self:center}
+html.rot90 body[data-home="evo"] #page1 .evoside,html.rot270 body[data-home="evo"] #page1 .evoside{grid-area:side}
+html.rot90 body[data-home="evo"] #page1 .evoribs,html.rot270 body[data-home="evo"] #page1 .evoribs{grid-area:ribs;flex-direction:row;gap:20px}
+html.rot90 body[data-home="evo"] #page1 .evoribs .evoribbon,html.rot270 body[data-home="evo"] #page1 .evoribs .evoribbon{flex:1 1 0}
+html.rot90 body[data-home="evo"] #page1 .speednum,html.rot270 body[data-home="evo"] #page1 .speednum{font-size:clamp(64px,min(20vh,20vw),110px)}
 
 /* ===== 两版共用：底部遥测条 ===== */
 #page1 .tele{
@@ -854,11 +979,11 @@ body[data-home="cockpit"] #page1 .tele{
   body[data-home="map"] #page1 .spdbar{bottom:6px;height:3px}
   /* 座舱版在矮横屏里收紧：车速数字收一档，保证仪表区不被撑高 */
   body[data-home="cockpit"] #page1 .ringbox{row-gap:6px}
-  body[data-home="cockpit"] #page1 .speednum{font-size:clamp(56px,26vh,100px)}
-  body[data-home="cockpit"] #page1 .wx{margin-top:0;padding:4px 12px;font-size:12px;gap:6px}
-  body[data-home="cockpit"] #page1 .wx svg{width:16px;height:16px}
-  body[data-home="cockpit"] #page1 .wx b{font-size:14px}
-  body[data-home="cockpit"] #page1 .wx small{font-size:10px}
+  body[data-home="cockpit"] #page1 .speednum{font-size:clamp(72px,30vh,120px)}
+}
+/* 旋转模式下盒子等于横屏，车速数字同样放大 */
+html.rot90 body[data-home="cockpit"] #page1 .speednum,html.rot270 body[data-home="cockpit"] #page1 .speednum{
+  font-size:clamp(72px,30vw,120px);
 }
 </style>
 <script>
@@ -939,6 +1064,7 @@ try{
           <div class="segbar"><i id="segFill"></i></div>
           <b class="segmk" style="left:20.83%"></b>
           <b class="segmk" style="left:45.83%"></b>
+          <b class="seghead" id="segHead"></b>
         </div>
         <div class="segticks"><span>0</span><span id="segT1" style="left:20.83%">25</span><span id="segT2" style="left:45.83%">55</span><span id="segT3">120</span></div>
       </div>
@@ -1013,6 +1139,50 @@ try{
   </div>
 
   <div class="col col-right"></div>
+</template>
+
+<template id="tplEvo">
+  <div class="evo">
+    <div class="evotop">
+      <div class="mode eco" id="modePill"><span class="mdot"></span><span id="modeTxt">经济模式</span></div>
+      <div class="wx off" id="wx" title="点按刷新天气">
+        <svg id="wxIcon" viewBox="0 0 24 24"></svg>
+        <b id="wxTemp">--°</b>
+        <span id="wxDesc">天气获取中</span>
+        <small id="wxSub"></small>
+      </div>
+    </div>
+    <div class="evodock">
+      <div class="evorow">
+        <div class="evospeed">
+          <div class="speednum" id="speedNum">0</div>
+          <div class="speedunit" id="unitLab">km/h</div>
+        </div>
+        <div class="evoside">
+          <div class="evobat">
+            <b><span id="vbSoc">--</span><small>%</small></b>
+            <div class="vbghost" id="vbBarWrap"><i id="vbBar"></i></div>
+          </div>
+          <em id="vbSub">云端未开启</em>
+        </div>
+      </div>
+      <div class="evotape"><div class="evotape-in" id="evoTapeIn"></div><b class="evoneedle"></b></div>
+      <div class="evoribs">
+        <div class="evoribbon">
+          <span><i>里程</i><b id="tripVal">0.0</b><small id="tripUnit">km</small></span>
+          <span><i>时长</i><b id="rideTime">00:00</b></span>
+          <span><i>均速</i><b id="avgSpd">0</b><small id="avgUnit">km/h</small></span>
+          <span><i>极速</i><b id="maxSpd">0</b><small id="maxUnit">km/h</small></span>
+        </div>
+        <div class="evoribbon" id="cloudCard" hidden>
+          <span><i>电池温度</i><b id="cTemp">--</b><small>°C</small></span>
+          <span><i>续航</i><b id="cRange">--</b><small id="cRangeUnit">km</small></span>
+          <span><i>总里程</i><b id="cOdo">--</b><small id="cOdoUnit">km</small></span>
+          <span><i>更新</i><b id="cStat">--</b><small id="cStatSub">--</small></span>
+        </div>
+      </div>
+    </div>
+  </div>
 </template>
 
 <div class="stage page2" id="page2" hidden>
@@ -1107,13 +1277,14 @@ try{
         <option value="veh" id="vehOpt" disabled>车辆位置</option>
       </select>
     </div>
-    <div class="grp">
+    <div class="grp wrap">
       <span class="glab">首页</span>
       <div class="seg" id="homeSeg">
         <button data-h="ring" class="sel">环形</button>
         <button data-h="map">地图</button>
         <button data-h="classic">经典</button>
         <button data-h="cockpit">座舱</button>
+        <button data-h="evo">进化</button>
       </div>
       <span class="glab">双击首页空白处切换</span>
     </div>
@@ -1173,7 +1344,7 @@ const CLOUD_KEY='';
 const CLOUD_COORD='gcj';
 
 /* ====== 版本号：每次发布页面时递增，左下角常驻显示 ====== */
-const VERSION='2.18';
+const VERSION='2.19';
 
 const $ = id => document.getElementById(id);
 $('verTag').textContent='v'+VERSION;
@@ -1312,7 +1483,7 @@ function openAmapWeb(){
 /* 点地图拉起高德导航 APP。
    车速牌 / 遥测条 / 天气牌盖在地图上且是 pointer-events:none，点击会穿透到下面的地图，
    所以再按坐标判一次：落在卡片上不算点地图。 */
-const MAP_CARDS='#page1 .ringwrap,#page1 .tele,#wx';
+const MAP_CARDS='#page1 .ringwrap,#page1 .tele,#wx,#page1 .evodock';
 function overMapCard(x,y){
   return [...document.querySelectorAll(MAP_CARDS)].some(el=>{
     const b=el.getBoundingClientRect();
@@ -1644,7 +1815,7 @@ const applyRot=()=>{
   const w=window.innerWidth,h=window.innerHeight;
   ROT_EL.style.setProperty('--rotfit',(w>h?Math.min(1,h/w):1).toFixed(4));
   syncBarH();
-  clampBar();
+  barPlace();
   setTimeout(()=>{if(eng)eng.resize();},120);
 };
 const setRot=d=>{if(d===rotDeg)return;rotDeg=d;applyRot();};
@@ -2508,8 +2679,9 @@ function barPlace(){
   const {w,h}=barBox();
   if(p&&typeof p.x==='number'&&typeof p.y==='number'){b.style.left=p.x+'px';b.style.top=p.y+'px';}
   else{
-    /* 第一次：贴右下角、让开底部导航 */
-    const dockh=parseFloat(getComputedStyle(document.body).getPropertyValue('--dockh'))||0;
+    /* 第一次：贴右下角、让开底部导航；全景 HUD 没有底部导航，改成让开仪表坞，别压住数据 */
+    const evoDock=document.querySelector('#page1 .evodock');
+    const dockh=evoDock?evoDock.offsetHeight:(parseFloat(getComputedStyle(document.body).getPropertyValue('--dockh'))||0);
     b.style.left=Math.max(6,w-b.offsetWidth-10)+'px';
     b.style.top=Math.max(6,h-b.offsetHeight-dockh-18)+'px';
   }
@@ -2788,6 +2960,7 @@ function updateDOM(){
   vehBatRender();
   ringSync();
   cockpitRender();
+  evoRender();
   wxRender();
 }
 
@@ -2833,8 +3006,13 @@ function ringSync(){
 /* ---------- 座舱版：分段速度带 ---------- */
 function cockpitRender(){
   if(document.body.dataset.home!=='cockpit')return;
+  const k=Math.max(0,Math.min(1,state.speed/120));
   const f=$('segFill');
-  if(f)f.style.width=(Math.max(0,Math.min(1,state.speed/120))*100).toFixed(1)+'%';
+  if(f)f.style.clipPath='inset(0 '+((1-k)*100).toFixed(1)+'% 0 0)';
+  const h=$('segHead');
+  if(h)h.style.left=(k*100).toFixed(1)+'%';
+  const c=f&&f.closest('.cockpit');
+  if(c)c.dataset.zone=state.speed<25?'0':state.speed<55?'1':'2';
   const t1=$('segT1'),t2=$('segT2'),t3=$('segT3');
   if(t1){
     t1.textContent=Math.round(dispSpd(25));
@@ -2843,19 +3021,46 @@ function cockpitRender(){
   }
 }
 
-/* ---------- 首页样式切换：环形码表 / 车速融合在地图内 / 经典卡片 / 数字座舱 ---------- */
+/* ---------- 进化版：滑动刻度尺 ---------- */
+const EVO_PPK=7,EVO_MAX=140;
+let evoUnit='';
+function evoBuild(){
+  const strip=$('evoTapeIn');if(!strip)return;
+  strip.textContent='';
+  for(let v=0;v<=EVO_MAX;v+=5){
+    const t=document.createElement('i');
+    t.style.left=(v*EVO_PPK)+'px';
+    t.className=(v%20===0?'maj ':'')+(v>55?'z2':v>25?'z1':'');
+    strip.appendChild(t);
+    if(v%20===0){
+      const b=document.createElement('b');
+      b.style.left=(v*EVO_PPK)+'px';
+      b.textContent=Math.round(dispSpd(v));
+      strip.appendChild(b);
+    }
+  }
+}
+function evoRender(){
+  if(document.body.dataset.home!=='evo')return;
+  const strip=$('evoTapeIn');if(!strip)return;
+  if(evoUnit!==state.unit||!strip.firstChild){evoUnit=state.unit;evoBuild();}
+  strip.style.transform='translateX('+(-state.speed*EVO_PPK).toFixed(1)+'px)';
+}
+
+/* ---------- 首页样式切换：环形码表 / 车速融合在地图内 / 经典卡片 / 数字座舱 / 全景 HUD ---------- */
 const HOME_STORE='ytdash.home';
-const HOMES=['ring','map','classic','cockpit'];
-const HOME_NAME={ring:'环形码表',map:'地图融合',classic:'经典卡片',cockpit:'数字座舱'};
+const HOMES=['ring','map','classic','cockpit','evo'];
+const HOME_NAME={ring:'环形码表',map:'地图融合',classic:'经典卡片',cockpit:'数字座舱',evo:'全景 HUD'};
 let skelNew=null;
 /* 地图卡只有一个实例，切换样式时把它挪进当前骨架 */
 function mountHome(v){
   const p1=$('page1'),map=$('miniWrap');
-  if(v==='classic'){
+  if(v==='classic'||v==='evo'){
     if(!skelNew)skelNew=[...p1.children].filter(n=>n!==map);
     skelNew.forEach(n=>n.remove());
-    p1.appendChild($('tplClassic').content.cloneNode(true));
-    p1.querySelector('.col-right').appendChild(map);
+    p1.appendChild($(v==='evo'?'tplEvo':'tplClassic').content.cloneNode(true));
+    if(v==='evo')p1.querySelector('.evo').insertBefore(map,p1.querySelector('.evodock'));
+    else p1.querySelector('.col-right').appendChild(map);
   }else{
     if(skelNew){
       [...p1.children].forEach(n=>{if(n!==map)n.remove();});
@@ -2872,6 +3077,8 @@ function setHome(h,save){
   document.body.dataset.home=v;
   document.querySelectorAll('#homeSeg button').forEach(b=>b.classList.toggle('sel',b.dataset.h===v));
   if(save!==false){try{localStorage.setItem(HOME_STORE,v);}catch(e){}}
+  /* 控制台还没被拖过：换首页后重新摆一次，免得悬浮球压住新首页的数据 */
+  try{if(!localStorage.getItem(BAR_POS_STORE))barPlace();}catch(e){}
   setTimeout(()=>{ringSync();if(eng)eng.resize();},150);
 }
 $('homeSeg').addEventListener('click',e=>{

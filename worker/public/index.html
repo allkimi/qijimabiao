@@ -128,6 +128,7 @@ body::before{
 .pagedots button{width:26px;height:14px;border:0;background:none;padding:0;cursor:pointer;position:relative}
 .pagedots button::before{content:'';position:absolute;left:4px;right:4px;top:5px;height:4px;border-radius:2px;background:rgba(255,255,255,.28);transition:background .2s}
 .pagedots button.sel::before{background:var(--blue)}
+.pagedots button i{display:none}
 
 /* ---------- 第二页：车辆信息 ---------- */
 .stage[hidden]{display:none}
@@ -159,6 +160,21 @@ body::before{
 .flagrow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:3px 0;border-bottom:1px solid rgba(255,255,255,.06)}
 .flagrow i{font-style:normal;color:#59627a}
 .flagrow.on i{color:var(--green)}
+/* 行程统计 + 点按展开的行程详情 */
+.tripstat{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:6px}
+.tripstat div{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:4px 5px;min-width:0;overflow:hidden}
+.tripstat i{display:block;font-style:normal;font-size:10px;color:#9aa4b8;white-space:nowrap}
+.tripstat b{font-family:var(--num);font-weight:800;font-size:12px;color:#eef3fb;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tripstat small{font-size:10px;color:#9aa6bb;margin-left:2px}
+.tripbtn{width:100%;min-height:28px;align-items:center;border:0;background:none;color:inherit;font:inherit;cursor:pointer;text-align:left}
+.tripbtn span:first-child::before{content:'▸';display:inline-block;width:10px;color:#7c869b}
+.tripbtn[aria-expanded="true"] span:first-child::before{content:'▾'}
+.tripdetail{display:grid;grid-template-columns:84px minmax(0,1fr);gap:10px;align-items:start;padding:6px 0 8px;border-bottom:1px solid rgba(255,255,255,.07)}
+.tripdetail img{width:84px;height:84px;border-radius:10px;object-fit:cover;background:rgba(255,255,255,.06)}
+.tripdetail .nothumb{width:84px;height:84px;border-radius:10px;background:rgba(255,255,255,.06);display:flex;align-items:center;justify-content:center;font-size:10px;color:#7c869b}
+.tripdetail .kv{font-size:11px}
+.tripmore{width:100%;margin-top:6px}
+#navVehBtn{width:100%;margin-top:6px}
 
 /* ---------- 主舞台 ---------- */
 .stage{
@@ -214,13 +230,12 @@ body[data-mode=over]{--ec:#ff5b5b;--ecr:255,91,91;--e1:#ff5b5b;--e2:#f43f5e;--e3
   transition:box-shadow .45s,opacity .35s;
 }
 body.noglow #edge{opacity:0}
+/* 光带形状由 JS 按 iOS 连续圆角画：贴着屏幕边走，四角不会被屏幕圆角切掉 */
 #edge i{position:absolute;inset:0;display:block}
-/* 柔光层：模糊必须挂在父级——filter 在 mask 之前生效，挂在自己身上只会模糊整片渐变再被切成硬边 */
+/* 柔光层：模糊必须挂在父级——filter 在裁剪之后生效，挂在自己身上只会模糊整片渐变再被切成硬边 */
 #edge .soft{filter:blur(13px)}
 #edge b{
   position:absolute;inset:0;display:block;--ea:0deg;
-  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
-  -webkit-mask-composite:xor;mask-composite:exclude;
   animation:edgespin 8s linear infinite;
 }
 #edge .soft b{
@@ -235,9 +250,9 @@ body.noglow #edge{opacity:0}
     rgba(255,255,255,.95) 0deg,var(--e1) 40deg,var(--e2) 110deg,var(--e3) 180deg,var(--e1) 250deg,var(--e2) 320deg,rgba(255,255,255,.95) 360deg);
 }
 @keyframes edgespin{to{--ea:360deg}}
-/* 版本号：左下角常驻，方便确认手机上看到的是哪一版 */
+/* 版本号：右下角常驻，方便确认手机上看到的是哪一版；往里收 44px，避开屏幕圆角和光带 */
 #verTag{
-  position:fixed;left:calc(6px + var(--sal));bottom:calc(3px + var(--sab));z-index:900;pointer-events:none;
+  position:fixed;right:calc(44px + var(--sar));bottom:calc(10px + var(--sab));z-index:900;pointer-events:none;
   font-family:var(--digit);font-size:10px;line-height:1;letter-spacing:.5px;color:rgba(255,255,255,.34);
 }
 /* 车辆电池 */
@@ -304,6 +319,8 @@ input.docktarget{flex:0 0 auto;width:150px;min-width:0}
 .leaflet-control-attribution{background:rgba(11,13,20,.65)!important;color:#7b8698!important;font-size:8px!important}
 .leaflet-control-attribution a{color:#93a0b5!important}
 #map.light .leaflet-control-attribution{background:rgba(255,255,255,.7)!important;color:#777!important}
+/* 高德的 logo 和版权行贴着屏幕左下角，正好落在圆角光带里：整体往右挪开 */
+body[data-skin="nova"] #map .amap-logo,body[data-skin="nova"] #map .amap-copyright{transform:translate(48px,0)}
 .bikeicon{filter:drop-shadow(0 0 8px rgba(34,211,238,.9))}
 .vehicon{filter:drop-shadow(0 0 8px rgba(255,45,120,.9))}
 .mchip{
@@ -456,7 +473,8 @@ output{font-family:var(--digit);font-weight:700;color:var(--cyan);font-size:12px
   html:not(.rot90):not(.rot270) .clock{grid-area:clock;font-size:24px;align-self:center}
   html:not(.rot90):not(.rot270) .date{grid-area:date;font-size:12px;margin-top:0;letter-spacing:0;line-height:1.05;align-self:center;white-space:nowrap}
   html:not(.rot90):not(.rot270) .date .dy{display:none}
-  html:not(.rot90):not(.rot270) .pagedots{grid-area:dots;margin:0;justify-self:end}
+  /* 页码指示离右上角留 12px：光带圆角走屏幕圆角后会从它上面划过 */
+  html:not(.rot90):not(.rot270) .pagedots{grid-area:dots;margin:0 12px 0 0;justify-self:end}
   html:not(.rot90):not(.rot270) .rothint{display:none}
   html:not(.rot90):not(.rot270) .vstat{grid-area:tstat;justify-self:end;padding:3px 5px;gap:2px;border-radius:12px}
   html:not(.rot90):not(.rot270) .vs{width:19px;height:19px}
@@ -476,7 +494,8 @@ output{font-family:var(--digit);font-weight:700;color:var(--cyan);font-size:12px
   html:not(.rot90):not(.rot270) .grp.grow input[type=text]{flex:1 1 130px;min-width:0}
 }
 @media (orientation:landscape) and (max-height:480px){
-  .topbar{padding:calc(8px + var(--sat)) calc(12px + var(--sar)) 6px calc(12px + var(--sal));gap:8px}
+  /* 横屏两侧往里收：光带沿屏幕圆角走，时钟和右上角状态图标得让开圆角那一段 */
+  .topbar{padding:calc(8px + var(--sat)) max(44px,calc(12px + var(--sar))) 6px max(44px,calc(12px + var(--sal)));gap:8px}
   .clock{font-size:22px}
   .date{font-size:11px;margin-top:2px}
   .date .dy{display:none}
@@ -491,6 +510,8 @@ output{font-family:var(--digit);font-weight:700;color:var(--cyan);font-size:12px
   .sig{gap:3px}
   .sig svg{width:18px;height:18px}
   .p2tools .hbtn{padding:5px 10px;font-size:11px;gap:5px}
+  /* 横屏屏幕矮：再往上一提，免得压到光带底边 */
+  body[data-skin="nova"] #map .amap-logo,body[data-skin="nova"] #map .amap-copyright{transform:translate(48px,-5px)}
   .p2tools .hbtn svg{width:16px;height:16px}
   .stage{padding:2px calc(14px + var(--sar)) calc(8px + var(--sab)) calc(14px + var(--sal));gap:10px}
   .col{gap:6px}
@@ -566,7 +587,8 @@ html.rot270{--sat:env(safe-area-inset-left,0px);--sab:env(safe-area-inset-right,
 html.rot90 .dock,html.rot270 .dock{max-width:calc(100vh - 24px)}
 /* 旋转后盒子是横的，套用横屏紧凑排版 */
 @media (orientation:portrait),(max-width:620px){
-  html.rot90 .topbar,html.rot270 .topbar{padding:calc(8px + var(--sat)) calc(12px + var(--sar)) 6px calc(12px + var(--sal));gap:8px}
+  html.rot90 .topbar,html.rot270 .topbar{padding:calc(8px + var(--sat)) max(44px,calc(12px + var(--sar))) 6px max(44px,calc(12px + var(--sal)));gap:8px}
+  html.rot90 body[data-skin="nova"] #map .amap-logo,html.rot90 body[data-skin="nova"] #map .amap-copyright,html.rot270 body[data-skin="nova"] #map .amap-logo,html.rot270 body[data-skin="nova"] #map .amap-copyright{transform:translate(48px,-5px)}
   html.rot90 .clock,html.rot270 .clock{font-size:22px}
   html.rot90 .date,html.rot270 .date{font-size:11px;margin-top:2px}
   html.rot90 .date .dy,html.rot270 .date .dy{display:none}
@@ -985,6 +1007,220 @@ html.rot90 body[data-home="evo"] #page1 .speednum,html.rot270 body[data-home="ev
 html.rot90 body[data-home="cockpit"] #page1 .speednum,html.rot270 body[data-home="cockpit"] #page1 .speednum{
   font-size:clamp(72px,30vw,120px);
 }
+
+/* ================= 皮肤「新版」 =================
+   结构与视觉都换：地图退成整页底图；车速不再居中——左侧一条纵向速度轨，右侧是数据矩阵；
+   没有卡片，靠细线和留白分区；霓虹只留一个主色，其余全是中性灰。 */
+body[data-skin="nova"]{
+  --nv-bg:#07080b;--nv-line:rgba(255,255,255,.09);--nv-dim:#737c8d;--nv-txt:#f3f6fb;
+}
+html[data-wall] body[data-skin="nova"]{--dim:#737c8d}
+/* 壁纸保留，但压到只剩一点底色 */
+body[data-skin="nova"]::before{background:none}
+body[data-skin="nova"]::after{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;background:rgba(7,8,11,.86)}
+body[data-skin="nova"] .card{background:none;border:0;border-radius:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+
+/* ---------- 顶栏：时钟左置，页码改成文字页签，信号拍平 ---------- */
+body[data-skin="nova"] .topbar{
+  grid-template-columns:auto auto minmax(0,1fr) auto auto;
+  grid-template-areas:'clock date tabs vstat sigs';
+  align-items:center;column-gap:12px;row-gap:6px;
+  padding:calc(10px + var(--sat)) max(32px,calc(16px + var(--sar))) 8px max(32px,calc(16px + var(--sal)));
+  border-bottom:1px solid var(--nv-line);
+}
+body[data-skin="nova"] .tleft,body[data-skin="nova"] .tblock{display:contents}
+body[data-skin="nova"] .clock{grid-area:clock;font-family:var(--num);font-weight:700;font-style:normal;font-size:22px;letter-spacing:.02em;font-variant-numeric:tabular-nums;text-shadow:none;color:var(--nv-txt)}
+body[data-skin="nova"] .date{grid-area:date;font-size:11px;letter-spacing:.12em;color:var(--nv-dim);margin:0;text-shadow:none;white-space:nowrap}
+body[data-skin="nova"] .rothint{display:none}
+body[data-skin="nova"] .pagedots{grid-area:tabs;justify-self:end;gap:16px;margin:0}
+body[data-skin="nova"] .pagedots button{width:auto;height:auto;padding:2px 0;background:none;font-size:13px;color:var(--nv-dim);letter-spacing:.1em}
+body[data-skin="nova"] .pagedots button::before{display:none}
+body[data-skin="nova"] .pagedots button i{display:inline;font-style:normal;border-bottom:2px solid transparent;padding-bottom:2px}
+body[data-skin="nova"] .pagedots button.sel{color:var(--nv-txt)}
+body[data-skin="nova"] .pagedots button.sel i{border-bottom-color:var(--ec)}
+body[data-skin="nova"] .vstat{grid-area:vstat;background:none;border:0;padding:0;gap:6px}
+body[data-skin="nova"] .vs{color:#414858}
+body[data-skin="nova"] .vs[data-on="1"]{color:var(--nv-txt)}
+body[data-skin="nova"] .sigs{grid-area:sigs;gap:10px}
+body[data-skin="nova"] .siggrp{height:26px;padding:0;gap:8px;background:none;border:0;border-radius:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+body[data-skin="nova"] .siggrp em{background:none;color:var(--nv-dim)}
+body[data-skin="nova"] .siggrp.veh em,body[data-skin="nova"] .siggrp.dev em{color:var(--nv-dim)}
+@media (orientation:portrait),(max-width:620px){
+  html:not(.rot90):not(.rot270) body[data-skin="nova"] .topbar{
+    grid-template-columns:auto auto minmax(0,1fr);
+    grid-template-areas:'clock date tabs' 'vstat sigs sigs';
+  }
+  /* 原版竖屏给 .vstat/.pagedots 指定了 tstat/dots，这里要盖回去 */
+  html:not(.rot90):not(.rot270) body[data-skin="nova"] .vstat{grid-area:vstat}
+  html:not(.rot90):not(.rot270) body[data-skin="nova"] .pagedots{grid-area:tabs}
+}
+@media (orientation:landscape) and (max-height:480px){
+  body[data-skin="nova"] .clock{font-size:20px}
+}
+
+/* ---------- 首页：地图整幅铺底，仪表浮在上面 ---------- */
+html:not(.rot90):not(.rot270) body[data-skin="nova"][data-page="1"]{overflow:hidden}
+body[data-skin="nova"] #page1{flex:1 1 auto;min-height:0;padding:0;overflow:hidden;position:relative;background:var(--nv-bg)}
+body[data-skin="nova"] #page1:not([hidden]){display:block}
+body[data-skin="nova"] #page1 .nv{position:absolute;inset:0}
+body[data-skin="nova"] #page1 .nv-map{position:absolute;inset:0;z-index:0}
+body[data-skin="nova"] #page1 .nv-map::after{
+  content:'';position:absolute;inset:0;z-index:2;pointer-events:none;
+  background:
+    linear-gradient(180deg,rgba(7,8,11,.94) 0,rgba(7,8,11,.88) 20%,rgba(7,8,11,.3) 34%,rgba(7,8,11,.16) 76%,rgba(7,8,11,.72) 90%,rgba(7,8,11,.94) 100%),
+    rgba(7,8,11,.12);
+}
+/* 竖屏下原版给地图卡写死了高度，这里要盖回去，否则地图撑不满整页 */
+html:not(.rot90):not(.rot270) body[data-skin="nova"] #page1 .mapcard{position:absolute;inset:0;height:auto;min-height:0;flex:none}
+body[data-skin="nova"] #page1 .mapcard{position:absolute;inset:0;height:auto;min-height:0;flex:none;border:0;border-radius:0;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+body[data-skin="nova"] #page1 .mapcard:hover{border-color:transparent;box-shadow:none}
+body[data-skin="nova"] #page1 .mchip{display:none}
+body[data-skin="nova"] #page1 .nv-hud{
+  position:absolute;inset:0;z-index:3;pointer-events:none;
+  display:grid;grid-template-rows:auto minmax(0,1fr) auto;
+  padding:10px calc(16px + var(--sar)) calc(24px + var(--sab)) calc(16px + var(--sal));
+}
+/* 车速块 + 数据矩阵：竖屏并排，矩阵从顶行开始，仪表簇整体更矮 */
+body[data-skin="nova"] #page1 .nv-main{
+  display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;
+  grid-template-areas:'speed matrix' 'wx matrix';
+  column-gap:14px;row-gap:8px;align-items:start;
+}
+body[data-skin="nova"] #page1 .nv-speed{grid-area:speed;align-self:start;display:flex;flex-direction:column;align-items:flex-start;line-height:1}
+body[data-skin="nova"] #page1 .nv-num{
+  font-family:var(--num);font-weight:800;font-style:normal;
+  font-size:clamp(44px,13vw,72px);line-height:.86;letter-spacing:-.05em;
+  color:#fff;font-variant-numeric:tabular-nums;
+}
+body[data-skin="nova"] #page1 .nv-unit{font-family:var(--num);font-weight:700;font-size:10px;letter-spacing:.34em;color:var(--nv-dim);margin-top:4px}
+body[data-skin="nova"] #page1 .nv-speed .mode{
+  display:inline-flex;align-items:center;gap:7px;margin-top:6px;padding:0;border:0;border-radius:0;
+  background:none;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none;
+  font-size:11px;font-weight:700;letter-spacing:.14em;
+}
+body[data-skin="nova"] #page1 .nv-speed .mode .mdot{width:6px;height:6px;box-shadow:none}
+/* 纵向速度轨：竖装时不要，横屏和旋转模式才留 */
+body[data-skin="nova"] #page1 .nv-rail{grid-area:rail;display:none}
+body[data-skin="nova"] #page1 .nv-rail-track{position:relative;flex:0 0 6px;width:6px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden}
+body[data-skin="nova"] #page1 .nv-rail-track i{position:absolute;left:0;right:0;bottom:0;height:0;border-radius:3px;background:var(--ec);transition:height .25s,background .45s}
+body[data-skin="nova"] #page1 .nv-rail-track b{position:absolute;left:0;right:0;height:1px;background:rgba(255,255,255,.4)}
+body[data-skin="nova"] #page1 .nv-rail-scale{position:relative;flex:1 1 auto;min-width:22px;font-family:var(--num);font-size:9px;font-weight:700;color:#9aa4b8;font-variant-numeric:tabular-nums}
+body[data-skin="nova"] #page1 .nv-rail-scale span{position:absolute;left:0;transform:translateY(50%);white-space:nowrap}
+/* 数据矩阵：四列排，尽量少占地方 */
+body[data-skin="nova"] #page1 .nv-matrix{grid-area:matrix;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px;align-content:start;min-width:0}
+body[data-skin="nova"] #page1 .nv-grp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 10px;grid-column:1/-1;min-width:0}
+body[data-skin="nova"] #page1 .nv-grp[hidden]{display:none}
+body[data-skin="nova"] #page1 .nv-cell{display:flex;flex-direction:column;gap:1px;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.16);min-width:0}
+body[data-skin="nova"] #page1 .nv-cell.wide{grid-column:1/-1}
+body[data-skin="nova"] #page1 .nv-cell i{font-style:normal;font-size:9px;letter-spacing:.1em;color:#9aa4b8;white-space:nowrap}
+body[data-skin="nova"] #page1 .nv-cell b{font-family:var(--num);font-weight:700;font-size:14px;line-height:1.15;color:var(--nv-txt);font-variant-numeric:tabular-nums;white-space:nowrap}
+body[data-skin="nova"] #page1 .nv-cell.wide b{font-size:12px;white-space:normal}
+body[data-skin="nova"] #page1 .nv-cell small{font-size:9px;font-weight:400;color:#9aa4b8;margin-left:3px}
+/* 天气：不再是胶囊，就是一行字 */
+body[data-skin="nova"] #page1 .nv-wx{grid-area:wx;justify-self:start;align-self:start}
+body[data-skin="nova"] #page1 .wx{
+  display:inline-flex;align-items:center;gap:7px;margin:0;padding:0;background:none;border:0;border-radius:0;
+  -webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none;pointer-events:auto;
+  font-size:11px;color:var(--nv-dim);letter-spacing:.06em;white-space:nowrap;
+}
+body[data-skin="nova"] #page1 .wx:hover{border-color:transparent}
+body[data-skin="nova"] #page1 .wx svg{width:16px;height:16px}
+body[data-skin="nova"] #page1 .wx b{font-family:var(--num);font-weight:700;font-style:normal;font-size:16px;color:var(--nv-txt)}
+body[data-skin="nova"] #page1 .wx small{display:none}
+/* 底部电量条 */
+body[data-skin="nova"] #page1 .nv-foot{grid-row:3;display:flex;align-items:center;gap:12px;padding-top:12px;border-top:1px solid var(--nv-line);min-width:0}
+body[data-skin="nova"] #page1 .nv-bat{display:flex;align-items:center;gap:10px;flex:1 1 auto;min-width:0}
+body[data-skin="nova"] #page1 .nv-bat .nv-lab{flex:0 0 auto;font-size:10px;letter-spacing:.14em;color:var(--nv-dim)}
+body[data-skin="nova"] #page1 .nv-bat b{flex:0 0 auto;font-family:var(--num);font-weight:800;font-size:20px;line-height:1;color:var(--nv-txt);font-variant-numeric:tabular-nums}
+body[data-skin="nova"] #page1 .nv-bat b small{font-size:11px;font-weight:400;color:var(--nv-dim);margin-left:2px}
+body[data-skin="nova"] #page1 .nv-bar{flex:1 1 auto;min-width:30px;height:3px;border-radius:2px;background:rgba(255,255,255,.12);overflow:hidden}
+body[data-skin="nova"] #page1 .nv-bar i{display:block;height:100%;width:0;border-radius:2px;background:#e8edf7;transition:width .4s}
+body[data-skin="nova"] #page1 .nv-bar.low i{background:var(--red)}
+body[data-skin="nova"] #page1 .nv-bat em{flex:0 0 auto;font-style:normal;font-size:11px;color:var(--nv-dim);white-space:nowrap}
+
+/* 横屏 / 旋转模式：仪表收成左上角一小块，电量条紧跟其后，地图其余部分全部让出来 */
+@media (orientation:landscape){
+  body[data-skin="nova"] #page1 .nv-hud{grid-template-columns:minmax(0,48%) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);column-gap:20px}
+  body[data-skin="nova"] #page1 .nv-main{grid-column:1;grid-row:1;grid-template-columns:auto auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:'speed rail matrix' 'wx rail matrix';align-content:start}
+  body[data-skin="nova"] #page1 .nv-rail{display:flex;gap:8px;min-height:84px;padding-top:2px}
+  body[data-skin="nova"] #page1 .nv-foot{grid-column:1;grid-row:2;align-self:start}
+  /* 横屏不垫暗幕：左上角那一坨压暗看着像阴影，地图本身就是深色的，文字直接压上去 */
+  body[data-skin="nova"] #page1 .nv-map::after{background:rgba(7,8,11,.1)}
+  body[data-skin="nova"] #page1 .nv-num{font-size:clamp(40px,11vh,60px)}
+  /* 白字直接压在地图上会和路名、POI 撞在一起：给左上角这整块仪表垫一层底板 */
+  body[data-skin="nova"] #page1 .nv-main{background:rgba(7,8,11,.76);border-radius:14px 14px 0 0;padding:10px 12px 0}
+  body[data-skin="nova"] #page1 .nv-foot{background:rgba(7,8,11,.76);border-radius:0 0 14px 14px;padding:10px 12px 12px}
+}
+html.rot90 body[data-skin="nova"] #page1 .nv-hud,html.rot270 body[data-skin="nova"] #page1 .nv-hud{grid-template-columns:minmax(0,48%) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);column-gap:20px}
+html.rot90 body[data-skin="nova"] #page1 .nv-main,html.rot270 body[data-skin="nova"] #page1 .nv-main{grid-column:1;grid-row:1;grid-template-columns:auto auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:'speed rail matrix' 'wx rail matrix';align-content:start}
+html.rot90 body[data-skin="nova"] #page1 .nv-rail,html.rot270 body[data-skin="nova"] #page1 .nv-rail{display:flex;gap:8px;min-height:84px;padding-top:2px}
+html.rot90 body[data-skin="nova"] #page1 .nv-foot,html.rot270 body[data-skin="nova"] #page1 .nv-foot{grid-column:1;grid-row:2;align-self:start}
+html.rot90 body[data-skin="nova"] #page1 .nv-map::after,html.rot270 body[data-skin="nova"] #page1 .nv-map::after{background:rgba(7,8,11,.1)}
+html.rot90 body[data-skin="nova"] #page1 .nv-num,html.rot270 body[data-skin="nova"] #page1 .nv-num{font-size:clamp(40px,11vw,60px)}
+html.rot90 body[data-skin="nova"] #page1 .nv-main,html.rot270 body[data-skin="nova"] #page1 .nv-main{background:rgba(7,8,11,.76);border-radius:14px 14px 0 0;padding:10px 12px 0}
+html.rot90 body[data-skin="nova"] #page1 .nv-foot,html.rot270 body[data-skin="nova"] #page1 .nv-foot{background:rgba(7,8,11,.76);border-radius:0 0 14px 14px;padding:10px 12px 12px}
+
+/* ---------- 第二页：没有卡片，一节一条细线 ---------- */
+body[data-skin="nova"] .stage.page2{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px;padding:0 calc(16px + var(--sar)) calc(40px + var(--sab)) calc(16px + var(--sal))}
+body[data-skin="nova"] .stage .p2card{padding:16px 0;border-bottom:1px solid var(--nv-line);gap:10px}
+body[data-skin="nova"] .p2tools{grid-column:1/-1}
+body[data-skin="nova"] .p2head b{font-size:11px;letter-spacing:.2em;color:var(--nv-dim);font-weight:700}
+body[data-skin="nova"] .p2head small{font-size:11px;color:var(--nv-dim)}
+body[data-skin="nova"] .p2body{font-size:13px}
+body[data-skin="nova"] .kv{gap:0}
+body[data-skin="nova"] .kv dt,body[data-skin="nova"] .kv dd{padding:6px 0;border-bottom:1px solid var(--nv-line)}
+body[data-skin="nova"] .kv dt{padding-right:12px;font-size:12px;color:var(--nv-dim)}
+body[data-skin="nova"] .kv dd{font-family:var(--num);font-weight:700;font-size:14px;color:var(--nv-txt);font-variant-numeric:tabular-nums}
+body[data-skin="nova"] .vehbtn{background:none;border:0;border-bottom:1px solid var(--nv-line);border-radius:0;padding:10px 2px;font-size:13px}
+body[data-skin="nova"] .vehbtn.sel{border-bottom-color:var(--ec);box-shadow:none;color:#fff}
+body[data-skin="nova"] .tripstat{gap:0;margin-bottom:6px}
+body[data-skin="nova"] .tripstat div{background:none;border:0;border-left:1px solid var(--nv-line);border-radius:0;padding:4px 0 4px 12px}
+body[data-skin="nova"] .tripstat div:first-child{border-left:0;padding-left:0}
+body[data-skin="nova"] .tripstat i{color:var(--nv-dim);letter-spacing:.1em}
+body[data-skin="nova"] .tripstat b{font-size:17px;font-weight:700}
+body[data-skin="nova"] .triprow{padding:7px 0;border-bottom-color:var(--nv-line);font-size:12px}
+body[data-skin="nova"] .triprow.head{color:var(--nv-dim);border-bottom-color:rgba(255,255,255,.2)}
+body[data-skin="nova"] .tripdetail{border-bottom-color:var(--nv-line)}
+body[data-skin="nova"] .tripdetail img,body[data-skin="nova"] .tripdetail .nothumb{border-radius:6px}
+body[data-skin="nova"] .flagrow{border-bottom-color:var(--nv-line)}
+body[data-skin="nova"] .hbtn{background:none;border:1px solid var(--nv-line);border-radius:8px;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;font-size:13px;padding:8px 14px}
+body[data-skin="nova"] .hbtn:hover{border-color:var(--ec);box-shadow:none}
+body[data-skin="nova"] .hbtn.on{background:none;border-color:var(--green);color:var(--green)}
+body[data-skin="nova"] .bigbtn{background:none;border:1px solid var(--nv-line);border-radius:8px;box-shadow:none}
+body[data-skin="nova"] #resetBtn{background:none;border-color:var(--nv-line);color:var(--nv-txt)}
+body[data-skin="nova"] input[type=range]::-webkit-slider-runnable-track{background:rgba(255,255,255,.14)}
+body[data-skin="nova"] input[type=range]::-webkit-slider-thumb{border-color:var(--ec);box-shadow:none}
+body[data-skin="nova"] input[type=range]::-moz-range-track{background:rgba(255,255,255,.14)}
+body[data-skin="nova"] input[type=range]::-moz-range-thumb{border-color:var(--ec)}
+body[data-skin="nova"] .wallpanel{background:rgba(9,10,14,.98);border:1px solid var(--nv-line);border-radius:10px}
+body[data-skin="nova"] .wpsw{border-radius:8px}
+@media (orientation:portrait),(max-width:620px){
+  html:not(.rot90):not(.rot270) body[data-skin="nova"] .stage.page2{grid-template-columns:minmax(0,1fr);gap:0}
+}
+
+/* ---------- 控制台：浮层保留，但拍平成同一套语言 ---------- */
+body[data-skin="nova"] #bar{background:rgba(9,10,14,.97);border:1px solid var(--nv-line);border-radius:10px;box-shadow:none;padding:10px 12px;gap:6px}
+body[data-skin="nova"].hidebar #bar{padding:6px}
+body[data-skin="nova"] .barmin{background:none;border:1px solid var(--nv-line);border-radius:8px}
+body[data-skin="nova"] .seg{gap:2px}
+body[data-skin="nova"] .seg button{background:none;border:0;border-bottom:2px solid transparent;border-radius:0;padding:7px 9px;color:var(--nv-dim)}
+body[data-skin="nova"] .seg button:hover{color:var(--nv-txt);border-bottom-color:rgba(255,255,255,.2)}
+body[data-skin="nova"] .seg button.sel{background:none;border-bottom-color:var(--ec);color:#fff;box-shadow:none}
+body[data-skin="nova"] .seg button.sel[data-src=gps]{background:none;border-bottom-color:var(--green)}
+body[data-skin="nova"] select,body[data-skin="nova"] input[type=text]{background:none;border:1px solid var(--nv-line);border-radius:6px}
+body[data-skin="nova"] #homeGrp{display:none}
+body[data-skin="nova"] #toast{background:rgba(9,10,14,.97);border-color:var(--nv-line);border-radius:8px;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+body[data-skin="nova"] #verTag{font-family:var(--num);color:rgba(255,255,255,.25)}
+
+/* 边框炫光只留一条细线在跑，不再是一圈柔光 */
+body[data-skin="nova"] #edge{box-shadow:none}
+body[data-skin="nova"] #edge .soft{display:none}
+body[data-skin="nova"] #edge .core b{padding:4px}
+
+/* 新版一律不用阴影：地图标记的辉光、底部导航、窄屏下的信号胶囊都压平 */
+body[data-skin="nova"] .bikeicon,body[data-skin="nova"] .vehicon{filter:none}
+body[data-skin="nova"] .dock{box-shadow:none}
+html:not(.rot90):not(.rot270) body[data-skin="nova"] .siggrp.veh,html:not(.rot90):not(.rot270) body[data-skin="nova"] .siggrp.dev{background:none;box-shadow:none}
 </style>
 <script>
 try{
@@ -996,6 +1232,11 @@ try{
 </script>
 </head>
 <body class="hidebar" data-home="ring">
+<script>
+/* 皮肤要在首帧就定下来，否则会先闪一下原版再切成新版 */
+try{document.body.dataset.skin=localStorage.getItem('ytdash.skin')==='base'?'base':'nova';}catch(e){document.body.dataset.skin='nova';}
+document.body.dataset.page='1';
+</script>
 
 <div class="topbar">
   <div class="tleft">
@@ -1010,8 +1251,8 @@ try{
     <div class="clock" id="clock">--:--</div>
     <div class="date" id="dateline">-- 周-</div>
     <div class="pagedots" id="pageDots">
-      <button data-p="1" class="sel" title="第 1 页：仪表"></button>
-      <button data-p="2" title="第 2 页：车辆信息"></button>
+      <button data-p="1" class="sel" title="第 1 页：仪表"><i>仪表</i></button>
+      <button data-p="2" title="第 2 页：车辆信息"><i>车辆</i></button>
     </div>
     <span class="rothint">↻ 横屏体验更佳</span>
   </div>
@@ -1185,6 +1426,64 @@ try{
   </div>
 </template>
 
+<template id="tplNova">
+  <div class="nv">
+    <div class="nv-map"></div>
+    <div class="nv-hud">
+      <div class="nv-main">
+        <div class="nv-speed">
+          <div class="nv-num" id="speedNum">0</div>
+          <div class="nv-unit" id="unitLab">km/h</div>
+          <div class="mode eco" id="modePill"><span class="mdot"></span><span id="modeTxt">经济模式</span></div>
+        </div>
+        <div class="nv-wx">
+          <div class="wx off" id="wx" title="点按刷新天气">
+            <svg id="wxIcon" viewBox="0 0 24 24"></svg>
+            <b id="wxTemp">--°</b>
+            <span id="wxDesc">天气获取中</span>
+            <small id="wxSub"></small>
+          </div>
+        </div>
+        <div class="nv-rail">
+          <div class="nv-rail-track">
+            <i id="spdBar" data-v="h"></i>
+            <b style="bottom:20.83%"></b>
+            <b style="bottom:45.83%"></b>
+          </div>
+          <div class="nv-rail-scale">
+            <span style="bottom:100%" id="segT3">120</span>
+            <span style="bottom:45.83%" id="segT2">55</span>
+            <span style="bottom:20.83%" id="segT1">25</span>
+            <span style="bottom:0">0</span>
+          </div>
+        </div>
+        <div class="nv-matrix">
+          <div class="nv-grp">
+            <div class="nv-cell"><i>里程</i><b><span id="tripVal">0.0</span><small id="tripUnit">km</small></b></div>
+            <div class="nv-cell"><i>时长</i><b><span id="rideTime">00:00</span></b></div>
+            <div class="nv-cell"><i>均速</i><b><span id="avgSpd">0</span><small id="avgUnit">km/h</small></b></div>
+            <div class="nv-cell"><i>极速</i><b><span id="maxSpd">0</span><small id="maxUnit">km/h</small></b></div>
+          </div>
+          <div class="nv-grp" id="cloudCard" hidden>
+            <div class="nv-cell"><i>电池温度</i><b><span id="cTemp">--</span><small>°C</small></b></div>
+            <div class="nv-cell"><i>续航</i><b><span id="cRange">--</span><small id="cRangeUnit">km</small></b></div>
+            <div class="nv-cell"><i>总里程</i><b><span id="cOdo">--</span><small id="cOdoUnit">km</small></b></div>
+            <div class="nv-cell wide"><i>更新</i><b><span id="cStat">--</span><small id="cStatSub">--</small></b></div>
+          </div>
+        </div>
+      </div>
+      <div class="nv-foot">
+        <div class="nv-bat">
+          <span class="nv-lab">电量</span>
+          <b><span id="vbSoc">--</span><small>%</small></b>
+          <div class="nv-bar" id="vbBarWrap"><i id="vbBar"></i></div>
+          <em id="vbSub">云端未开启</em>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
 <div class="stage page2" id="page2" hidden>
   <section class="card p2card p2tools">
     <div class="p2head"><b>外观与控制</b><small>壁纸 · 控制台</small></div>
@@ -1221,7 +1520,9 @@ try{
   </section>
   <section class="card p2card" id="p2CardVeh">
     <div class="p2head"><b>车辆</b><small id="p2VehSub">--</small></div>
-    <div class="p2body"><div class="vehlist" id="p2VehList"></div></div>
+    <div class="p2body"><div class="vehlist" id="p2VehList"></div>
+      <button class="bigbtn" id="navVehBtn" hidden>导航到车</button>
+    </div>
   </section>
   <section class="card p2card" id="p2CardBat">
     <div class="p2head"><b>电池</b><small id="p2BatSub">--</small></div>
@@ -1248,7 +1549,7 @@ try{
 <section class="card p2card" id="bar">
   <div class="p2head" id="barHead">
     <b>控制台</b>
-    <small>数据源 · 车速 · 首页 · 地图 · 单位 · 云端</small>
+    <small>数据源 · 车速 · 界面 · 旋转 · 地图 · 单位 · 云端</small>
     <button class="barmin" id="barMin" title="收起/展开控制台" aria-label="收起或展开控制台">
       <svg viewBox="0 0 24 24"><path d="M3 7h9M16.5 7H21M3 17h5M12.5 17H21"/><circle cx="14.2" cy="7" r="2.1"/><circle cx="10.2" cy="17" r="2.1"/></svg>
       <i>–</i>
@@ -1277,7 +1578,7 @@ try{
         <option value="veh" id="vehOpt" disabled>车辆位置</option>
       </select>
     </div>
-    <div class="grp wrap">
+    <div class="grp wrap" id="homeGrp">
       <span class="glab">首页</span>
       <div class="seg" id="homeSeg">
         <button data-h="ring" class="sel">环形</button>
@@ -1287,6 +1588,22 @@ try{
         <button data-h="evo">进化</button>
       </div>
       <span class="glab">双击首页空白处切换</span>
+    </div>
+    <div class="grp">
+      <span class="glab">界面</span>
+      <div class="seg" id="skinSeg">
+        <button data-k="nova" class="sel">新版</button>
+        <button data-k="base">原版</button>
+      </div>
+    </div>
+    <div class="grp">
+      <span class="glab">旋转</span>
+      <div class="seg" id="rotSeg">
+        <button data-r="auto" class="sel" title="跟着手机朝向自动转">自动</button>
+        <button data-r="0" title="锁定竖屏，不跟着手机转">竖屏</button>
+        <button data-r="90" title="锁定横屏">横屏</button>
+        <button data-r="270" title="锁定横屏">反向</button>
+      </div>
     </div>
     <div class="grp">
       <span class="glab">地图</span>
@@ -1344,7 +1661,7 @@ const CLOUD_KEY='';
 const CLOUD_COORD='gcj';
 
 /* ====== 版本号：每次发布页面时递增，左下角常驻显示 ====== */
-const VERSION='2.19';
+const VERSION='2.27';
 
 const $ = id => document.getElementById(id);
 $('verTag').textContent='v'+VERSION;
@@ -1354,6 +1671,7 @@ const state = {
   speed:0, heading:0, pos:null,
   trip:0, rideSec:0, maxSpd:0,
   demoDist:0, vehG:null,
+  anchor:null,   /* 最近一次真实定位 {lat,lng,ts,cap}：显示位置在两次定位之间按车速往前推 */
   gps:{watch:null, fix:null, prev:null, acc:null, target:0, lastTs:0}
 };
 const KMH2MI = 0.621371;
@@ -1480,10 +1798,25 @@ function openAmapWeb(){
   window.open(url,'_blank','noopener');
   toast('未检测到高德 APP · 已打开网页版');
 }
+/* 第二页「导航到车」：有本机定位就带起点做导航，没有就只把车辆位置交给高德 */
+function navToVehicle(){
+  if(!cloudHasPos()){toast('车辆还没有上报位置','warn');return;}
+  const g=cloudGcj(cloud.data),ta=g[0].toFixed(6),tl=g[1].toFixed(6);
+  const web=state.pos
+    ? navUrl(state.pos,'veh')
+    : 'https://uri.amap.com/marker?position='+tl+','+ta+'&name='+encodeURIComponent('车辆位置')+'&src=qijimabiao&coordinate=gaode&callnative=1';
+  const ios=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.launchApp;
+  if(!ios){window.open(web,'_blank','noopener');return;}
+  const s=state.pos?gcj(state.pos):null;
+  const deep='iosamap://path?sourceApplication=qijimabiao&dlat='+ta+'&dlon='+tl+'&dname='+encodeURIComponent('车辆位置')+'&dev=0&t=0'
+    +(s?'&slat='+s[0].toFixed(6)+'&slon='+s[1].toFixed(6)+'&sname='+encodeURIComponent('当前位置'):'');
+  window.__appLaunchResult=function(ok){if(ok)toast('正在打开 高德地图 APP');else window.open(web,'_blank','noopener');};
+  try{ios.postMessage(deep);}catch(e){window.open(web,'_blank','noopener');}
+}
 /* 点地图拉起高德导航 APP。
    车速牌 / 遥测条 / 天气牌盖在地图上且是 pointer-events:none，点击会穿透到下面的地图，
    所以再按坐标判一次：落在卡片上不算点地图。 */
-const MAP_CARDS='#page1 .ringwrap,#page1 .tele,#wx,#page1 .evodock';
+const MAP_CARDS='#page1 .ringwrap,#page1 .tele,#wx,#page1 .evodock,#page1 .nv-main,#page1 .nv-foot';
 function overMapCard(x,y){
   return [...document.querySelectorAll(MAP_CARDS)].some(el=>{
     const b=el.getBoundingClientRect();
@@ -1526,6 +1859,14 @@ function bikeSVG(deg){
 }
 const rotateBike=(el,deg)=>{const s=el&&el.querySelector('svg');if(s)s.style.transform=`rotate(${deg.toFixed(1)}deg)`;};
 const ll=g=>[g[1],g[0]];   // 高德 SDK 使用 [经度, 纬度]
+/* 新版界面：仪表压在顶部/左上角，把「我的位置」放到右侧空出来的地方，别被仪表挡住 */
+function focusPt(){
+  if(document.body.dataset.skin!=='nova')return null;
+  const el=$('map'),w=el.offsetWidth,h=el.offsetHeight;
+  if(!w||!h)return null;
+  return w>h?{x:w*0.76,y:h*0.5}:{x:w*0.7,y:h*0.6};
+}
+function recenter(){if(eng&&state.pos)eng.setPos(gcj(state.pos),state.heading);}
 function vehSVG(){
   return `<svg width="30" height="30" viewBox="0 0 36 36">
     <circle cx="18" cy="18" r="14" fill="rgba(255,45,120,.16)" stroke="#ff2d78" stroke-width="1.5"/>
@@ -1568,7 +1909,17 @@ function amapEngine(){
   let acc=null,veh=null;
   return {
     kind:'amap',label:'高德 SDK',
-    setPos(g,deg){marker.setPosition(ll(g));rotateBike(bikeEl,deg);m.setCenter(ll(g));},
+    setPos(g,deg){
+      marker.setPosition(ll(g));rotateBike(bikeEl,deg);
+      const f=focusPt(),s=m.getSize&&m.getSize();
+      /* 第二个参数 true = 不走动画：带动画的 setCenter 约 2 秒才到位，跟随定位时每 0.12 秒就会被重开一次，地图永远追不上 */
+      if(!f||!s||!m.lngLatToContainer){m.setCenter(ll(g),true);return;}
+      /* 按当前缩放的比例换算中心点，不读地图当前停在哪 */
+      const c=ll(g),a=m.lngLatToContainer(c),e=m.lngLatToContainer([c[0]+0.1,c[1]]),n=m.lngLatToContainer([c[0],c[1]+0.1]);
+      const kx=(e.x-a.x)/0.1,ky=(n.y-a.y)/0.1;
+      if(!kx||!ky){m.setCenter(c,true);return;}
+      m.setCenter([c[0]+(s.width/2-f.x)/kx,c[1]+(s.height/2-f.y)/ky],true);
+    },
     setAcc(g,r){
       if(!acc){acc=new AMap.Circle({center:ll(g),radius:r,strokeColor:'#22d3ee',strokeWeight:1,strokeOpacity:.5,fillColor:'#22d3ee',fillOpacity:.07});m.add(acc);}
       else{acc.setCenter(ll(g));acc.setRadius(r);}
@@ -1600,7 +1951,12 @@ function leafletEngine(){
     kind:'leaflet',label:AMAP_KEY?'高德瓦片':'高德瓦片 · 未填 Key',
     setPos(g,deg){
       marker.setLatLng(g);rotateBike(marker.getElement(),deg);
-      m.setView(g,m.getZoom(),{animate:false});
+      const f=focusPt(),s=m.getSize();
+      if(!f){m.setView(g,m.getZoom(),{animate:false});return;}
+      const a=m.latLngToContainerPoint(g),e=m.latLngToContainerPoint([g[0],g[1]+0.1]),n=m.latLngToContainerPoint([g[0]+0.1,g[1]]);
+      const kx=(e.x-a.x)/0.1,ky=(n.y-a.y)/0.1;
+      if(!kx||!ky){m.setView(g,m.getZoom(),{animate:false});return;}
+      m.setView([g[0]+(s.x/2-f.x)/kx,g[1]+(s.y/2-f.y)/ky],m.getZoom(),{animate:false});
     },
     setAcc(g,r){
       if(!acc)acc=L.circle(g,{radius:r,color:'#22d3ee',weight:1,opacity:.5,fillColor:'#22d3ee',fillOpacity:.07,interactive:false}).addTo(m);
@@ -1667,7 +2023,7 @@ function syncEngine(){
   if(state.pos)eng.setPos(gcj(state.pos),state.heading);
   if(state.source==='gps'&&state.gps.fix)eng.setAcc(gcj(state.gps.fix),state.gps.acc||20);
   if(cloud.data&&cloud.data.lat!==null&&cloud.data.lng!==null)eng.setVeh(cloudGcj(cloud.data));
-  setTimeout(()=>eng.resize(),250);
+  setTimeout(()=>{if(eng){eng.resize();recenter();}},250);
 }
 function initMap(){
   state.pos=routePoint(0);
@@ -1687,7 +2043,7 @@ function initMap(){
   catch(e){eng=canvasEngine();}
   syncEngine();
 }
-window.addEventListener('resize',()=>{if(eng)eng.resize();});
+window.addEventListener('resize',()=>{if(eng){eng.resize();recenter();}});
 
 /* ---------- 顶栏状态图标：只显示图标 + 颜色 ---------- */
 function setSig(id,cls,blink,title){
@@ -1717,6 +2073,7 @@ function setSource(src){
   state.source=src;
   document.querySelectorAll('#srcSeg button').forEach(b=>b.classList.toggle('sel',b.dataset.src===src));
   state.trip=0;state.rideSec=0;state.maxSpd=0;
+  state.anchor=null;
   imuReset();
   if(src==='gps'){
     if(!navigator.geolocation){
@@ -1756,7 +2113,7 @@ function onFix(f){
     state.rideSec+=Math.min(10,(now-state.gps.lastTs)/1000);
   }
   state.gps.prev=fix;state.gps.lastTs=now;state.gps.fix=fix;state.gps.acc=c.accuracy;
-  state.pos=fix;
+  state.anchor={lat:fix.lat,lng:fix.lng,ts:now,cap:5};
   if(eng)eng.setAcc(gcj(fix),c.accuracy||20);
   if(first)wxTick();
 }
@@ -1804,11 +2161,15 @@ $('resetBtn').addEventListener('click',()=>{
   toast('行程已重置');
 });
 $('barBtn').addEventListener('click',()=>toggleBar());
-/* ---------- 重力感应自动旋转 ----------
+/* ---------- 屏幕方向：重力感应自动旋转 + 手动锁定 ----------
    视口被锁在竖屏时，按手机实际朝向把整个界面转 90°/270°；
-   视口本身已经跟着转就保持原样，不重复转。 */
+   视口本身已经跟着转就保持原样，不重复转。
+   自动模式要「倾斜够大 + 稳住 0.7 秒」才换向，回正也要回到接近竖直，中间模糊区保持现状，
+   不然骑行中轻轻一晃就翻屏。手动锁定后重力感应不再改方向。 */
 const ROT_EL=document.documentElement;
-let rotDeg=0;
+const ROT_STORE='ytdash.rot',ROT_MODES=['auto','0','90','270'];
+const ROT_ENTER=68,ROT_EXIT=22,ROT_DWELL=700;
+let rotDeg=0,rotMode='auto',rotWant=null,rotTimer=0,lastOrient=null;
 const applyRot=()=>{
   ROT_EL.classList.toggle('rot90',rotDeg===90);
   ROT_EL.classList.toggle('rot270',rotDeg===270);
@@ -1816,19 +2177,47 @@ const applyRot=()=>{
   ROT_EL.style.setProperty('--rotfit',(w>h?Math.min(1,h/w):1).toFixed(4));
   syncBarH();
   barPlace();
-  setTimeout(()=>{if(eng)eng.resize();},120);
+  syncEdge();
+  setTimeout(()=>{if(eng){eng.resize();recenter();}},120);
 };
 const setRot=d=>{if(d===rotDeg)return;rotDeg=d;applyRot();};
+/* 手动锁定：视口本身已经是横的就不必再转 */
+function rotManual(){
+  if(rotMode==='auto')return;
+  setRot(rotMode==='0'||window.innerWidth>window.innerHeight?0:+rotMode);
+}
+function setRotMode(m,save){
+  rotMode=ROT_MODES.indexOf(m)<0?'auto':m;
+  document.querySelectorAll('#rotSeg button').forEach(b=>b.classList.toggle('sel',b.dataset.r===rotMode));
+  clearTimeout(rotTimer);rotWant=null;
+  if(rotMode==='auto'){if(lastOrient)onOrient(lastOrient);}
+  else rotManual();
+  if(save!==false){try{localStorage.setItem(ROT_STORE,rotMode);}catch(e){}}
+}
 function onOrient(e){
+  lastOrient=e;
   const g=e.gamma,b=e.beta;
   if(typeof g!=='number'||typeof b!=='number')return;
+  if(rotMode!=='auto')return;
   /* 视口已经是横的：系统已经跟着转了，不要再转 */
-  if(window.innerWidth>window.innerHeight){setRot(0);return;}
+  if(window.innerWidth>window.innerHeight){clearTimeout(rotTimer);rotWant=null;setRot(0);return;}
   /* gamma>0 右边朝下→ 界面转 -90°；gamma<0 左边朝下 → 转 +90°；接近竖直且正面朝上 → 原方向 */
-  if(g>55)setRot(270);
-  else if(g<-55)setRot(90);
-  else if(Math.abs(g)<32&&Math.abs(b)>38)setRot(0);
+  let t;
+  if(g>ROT_ENTER)t=270;
+  else if(g<-ROT_ENTER)t=90;
+  else if(Math.abs(g)<ROT_EXIT&&Math.abs(b)>45)t=0;
+  else t=null;
+  if(t===null||t===rotDeg){clearTimeout(rotTimer);rotWant=null;return;}
+  if(t!==rotWant){
+    rotWant=t;clearTimeout(rotTimer);
+    rotTimer=setTimeout(()=>{if(rotWant===t){rotWant=null;setRot(t);}},ROT_DWELL);
+  }
 }
+$('rotSeg').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  setRotMode(b.dataset.r);
+  toast(rotMode==='auto'?'已恢复自动旋转':rotMode==='0'?'已锁定竖屏':'已锁定横屏');
+});
 /* iOS 的 requestPermission 必须在有效手势里调用，pointerdown 不算，得等 touchend/click/pointerup；
    而且被拒一次不代表永远不行，所以不设 once，失败后下次点按再申请 */
 let motionOn=false,motionTry=0,motionAt=0;
@@ -1842,7 +2231,7 @@ function enableMotion(){
     if(motionOn)return;
     motionOn=true;
     window.addEventListener('deviceorientation',onOrient);
-    motionToast('重力感应已开启：手机横过来界面自动转');
+    motionToast(rotMode==='auto'?'重力感应已开启：手机横过来界面自动转':'重力感应已开启');
   };
   /* 加速度计要单独申请，否则 iOS 不发 devicemotion，静止锁零与惯导补速都用不上 */
   const askAccel=()=>{
@@ -1858,8 +2247,10 @@ function enableMotion(){
 /* 刚点出来的提示不要被这条盖掉 */
 function motionToast(msg){if(Date.now()-toastAt>1500)toast(msg);}
 ['touchend','click','pointerup'].forEach(t=>document.addEventListener(t,enableMotion,{passive:true}));
-window.addEventListener('resize',()=>{if(rotDeg)applyRot();});
-window.addEventListener('orientationchange',()=>{if(rotDeg)applyRot();});
+const rotView=()=>{rotManual();if(rotDeg)applyRot();};
+window.addEventListener('resize',rotView);
+window.addEventListener('orientationchange',rotView);
+try{setRotMode(localStorage.getItem(ROT_STORE)||'auto',false);}catch(e){setRotMode('auto',false);}
 document.addEventListener('keydown',e=>{
   if(e.key==='ArrowUp'||e.key==='ArrowDown'){
     e.preventDefault();
@@ -2012,6 +2403,37 @@ function cloudApply(d){
 /* ---------- 第二页：车辆切换 + 其余车辆信息 ---------- */
 let page=1;
 const cloudX={trips:null,health:null,at:0,job:null};
+let tripOpen='',tripAll=false;
+const TRIP_ROWS=8;
+/* 行程统计：只统计开始时间落在窗口内的行程，字段缺失的项不参与求和 */
+function tripStats(list,days){
+  const from=Date.now()-days*86400000;
+  let n=0,dist=0,sec=0,pow=0,spd=0,spdN=0;
+  for(const x of list||[]){
+    if(!x||!x.startTs||x.startTs<from)continue;
+    n++;
+    if(typeof x.distance==='number')dist+=x.distance;
+    if(typeof x.ridingTime==='number')sec+=x.ridingTime;
+    if(typeof x.powerConsumption==='number')pow+=x.powerConsumption;
+    if(typeof x.avgSpeed==='number'&&x.avgSpeed>0){spd+=x.avgSpeed;spdN++;}
+  }
+  if(!n)return null;
+  return {n:n,dist:dist,sec:sec,pow:pow,avg:spdN?spd/spdN:null};
+}
+const coord=p=>p&&p.lat!==null&&p.lat!==undefined&&p.lng!==null&&p.lng!==undefined?p.lat.toFixed(4)+', '+p.lng.toFixed(4):'--';
+function tripDetail(x){
+  const p=x.startPoint,e=x.endPoint;
+  return '<div class="tripdetail">'
+    +(x.thumb?'<img src="'+esc(x.thumb)+'" alt="行程路线" loading="lazy">':'<div class="nothumb">无缩略图</div>')
+    +kvHtml([
+      ['开始',fmtWhen(x.startTs)],
+      ['结束',x.ongoing?'进行中':fmtWhen(x.endTs)],
+      ['耗电',x.powerConsumption===null||x.powerConsumption===undefined?'--':x.powerConsumption+'%'],
+      ['起点',coord(p)],
+      ['终点',coord(e)]
+    ])
+    +'</div>';
+}
 const esc=s=>String(s===null||s===undefined?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const dash=v=>v===null||v===undefined||v===''?'--':String(v);
 const yn=v=>v===null||v===undefined||v===''?'--':(v===true||v===1||v==='1'||v==='true'||v==='on'?'有':(v===false||v===0||v==='0'||v==='false'||v==='off'?'无':String(v)));
@@ -2041,7 +2463,7 @@ function setBody(id,html){const el=$(id);if(el&&el.dataset.h!==html){el.dataset.
 function setCard(id,html){
   setBody(id,html);
   const card=$(id)&&$(id).closest('.p2card');
-  if(card)card.hidden=!/(<dt|class="triprow|class="flagrow)/.test(html);
+  if(card)card.hidden=!/(<dt|class="triprow|class="tripbtn|class="tripstat|class="flagrow)/.test(html);
 }
 /* 车辆切换：列表来自 /api/status，放在第二页 */
 function vehListRender(){
@@ -2083,7 +2505,7 @@ function cloudExtras(force){
   const q=cloud.sn?'sn='+encodeURIComponent(cloud.sn):'';
   cloudX.job=(async()=>{
     const [t,h]=await Promise.allSettled([
-      cloudGet('/api/trips?limit=10'+(q?'&'+q:'')),
+      cloudGet('/api/trips?limit=50'+(q?'&'+q:'')),
       cloudGet('/api/health'+(q?'?'+q:''))
     ]);
     if(t.status==='fulfilled'&&Array.isArray(t.value.data))cloudX.trips=t.value.data;
@@ -2096,6 +2518,8 @@ function cloudExtras(force){
 function p2Render(){
   const d=cloud.data;
   vehListRender();
+  const nb=$('navVehBtn');
+  if(nb)nb.hidden=!cloudHasPos();
   setSub('p2VehSub',d?dash(d.type):'');
   setSub('p2BatSub',d&&d.soc!==null&&d.soc!==undefined?d.soc+'%':'--');
   setSub('p2TripSub',cloudX.trips?cloudX.trips.length+' 条':'');
@@ -2109,8 +2533,13 @@ function p2Render(){
   }
   /* 电池：细节 + 健康记录 */
   const b=d.battery||{},A=cloudX.health&&cloudX.health.batteries&&cloudX.health.batteries.compartmentA||null;
+  const pct=v=>v===null||v===undefined?'--':v+'%';
+  const dual=d.socB!==null&&d.socB!==undefined;
   let bh=kvHtml([
-    ['电量',d.soc!==null&&d.soc!==undefined?d.soc+'%':'--'],
+    ['电量',pct(d.soc)],
+    ...(dual?[['A 仓',pct(d.socA)],['B 仓',pct(d.socB)]]:[]),
+    ['续航',d.range===null||d.range===undefined?'--':Math.round(dispDist(d.range))+' '+distUnit()],
+    ['剩余时间',d.leftTime>0?d.leftTime+' 小时':'--'],
     ['温度',d.batteryTemp!==null&&d.batteryTemp!==undefined?Math.round(d.batteryTemp)+'°C'+(d.batteryTempDesc?' '+(TEMP_DESC[d.batteryTempDesc]||d.batteryTempDesc):''):'--'],
     ['充电次数',b.chargedTimes!==null&&b.chargedTimes!==undefined?b.chargedTimes+' 次':'--'],
     ['今日耗电',dash(b.energyToday)],
@@ -2127,18 +2556,32 @@ function p2Render(){
   if(faults.length)bh+='<div class="empty">故障：'+esc(faults.map(f=>typeof f==='string'?f:JSON.stringify(f)).join('、'))+'</div>';
   else if(A)bh+='<div class="empty">电池无故障告警</div>';
   setCard('p2Bat',bh);
-  /* 行程记录 */
+  /* 行程记录：近 7 天统计 + 点按展开路线 */
   const tr=cloudX.trips;
   if(!tr)setCard('p2Trips','<div class="empty">加载中…</div>');
   else if(!tr.length)setCard('p2Trips','<div class="empty">暂无行程</div>');
   else{
-    let th='<div class="triprow head"><span>开始时间</span><span>距离</span><span>时长</span><span>均速</span></div>';
-    for(const x of tr){
+    const st=tripStats(tr,7);
+    let th='';
+    if(st){
+      th+='<div class="tripstat">'
+        +'<div><i>近 7 天</i><b>'+st.n+'</b><small>趟</small></div>'
+        +'<div><i>里程</i><b>'+dispDist(st.dist).toFixed(1)+'</b><small>'+distUnit()+'</small></div>'
+        +'<div><i>时长</i><b>'+esc(fmtTime(st.sec))+'</b></div>'
+        +'<div><i>耗电</i><b>'+Math.round(st.pow)+'</b><small>%</small></div>'
+        +'</div>';
+      setSub('p2TripSub','近 7 天 '+st.n+' 趟'+(st.avg===null?'':' · 均速 '+Math.round(dispSpd(st.avg))+' '+spdUnit()));
+    }
+    th+='<div class="triprow head"><span>开始时间</span><span>距离</span><span>时长</span><span>均速</span></div>';
+    for(const x of tr.slice(0,tripAll?tr.length:TRIP_ROWS)){
       const dist=x.distance===null||x.distance===undefined?'--':dispDist(x.distance).toFixed(1)+' '+distUnit();
       const spd=x.avgSpeed===null||x.avgSpeed===undefined?'--':Math.round(dispSpd(x.avgSpeed));
       const when=x.ongoing?'进行中 '+fmtWhen(x.startTs).slice(6):fmtWhen(x.startTs);
-      th+='<div class="triprow'+(x.ongoing?' live':'')+'"><span>'+esc(when)+'</span><span>'+esc(dist)+'</span><span>'+esc(x.ridingTime?fmtTime(x.ridingTime):'--')+'</span><span>'+esc(spd)+'</span></div>';
+      const open=tripOpen===x.id;
+      th+='<button class="triprow tripbtn'+(x.ongoing?' live':'')+'" data-id="'+esc(x.id)+'" aria-expanded="'+open+'"><span>'+esc(when)+'</span><span>'+esc(dist)+'</span><span>'+esc(x.ridingTime?fmtTime(x.ridingTime):'--')+'</span><span>'+esc(spd)+'</span></button>';
+      if(open)th+=tripDetail(x);
     }
+    if(tr.length>TRIP_ROWS)th+='<button class="bigbtn tripmore" id="tripMore">'+(tripAll?'收起':'全部 '+tr.length+' 条')+'</button>';
     setCard('p2Trips',th);
   }
   /* 状态明细 */
@@ -2233,9 +2676,10 @@ function setPage(n){
   closeWallPanel();
   $('page1').hidden=n!==1;
   $('page2').hidden=n!==2;
+  document.body.dataset.page=n;
   document.querySelectorAll('#pageDots button').forEach(b=>b.classList.toggle('sel',Number(b.dataset.p)===n));
   if(n===2){p2Render();cloudExtras(false);}
-  else if(eng){eng.resize();setTimeout(()=>{if(eng)eng.resize();},80);}
+  else if(eng){eng.resize();recenter();setTimeout(()=>{if(eng){eng.resize();recenter();}},80);}
 }
 async function cloudProbe(){
   try{
@@ -2336,6 +2780,15 @@ $('p2VehList').addEventListener('click',e=>{
   const b=e.target.closest('.vehbtn');
   if(b&&!b.disabled)setVehicle(b.dataset.sn);
 });
+$('p2Trips').addEventListener('click',e=>{
+  if(e.target.closest('#tripMore')){tripAll=!tripAll;p2Render();return;}
+  const b=e.target.closest('.tripbtn');
+  if(!b)return;
+  const id=b.dataset.id;
+  tripOpen=tripOpen===id?'':id;
+  p2Render();
+});
+$('navVehBtn').addEventListener('click',navToVehicle);
 $('pageDots').addEventListener('click',e=>{
   const b=e.target.closest('button');
   if(b)setPage(Number(b.dataset.p));
@@ -2357,6 +2810,7 @@ document.addEventListener('touchend',e=>{
 let htT=0,htX=0,htY=0,htOk=false,htLast=0;
 const HOME_BLOCK='#miniWrap,#wx,#bar,.dock,.wallpanel,button,input,select,textarea,a';
 function homeCycle(){
+  if(document.body.dataset.skin==='nova')return;   /* 新版只有一套首页 */
   if(Date.now()-htLast<500)return;
   htLast=Date.now();
   const i=HOMES.indexOf(document.body.dataset.home);
@@ -2680,10 +3134,10 @@ function barPlace(){
   if(p&&typeof p.x==='number'&&typeof p.y==='number'){b.style.left=p.x+'px';b.style.top=p.y+'px';}
   else{
     /* 第一次：贴右下角、让开底部导航；全景 HUD 没有底部导航，改成让开仪表坞，别压住数据 */
-    const evoDock=document.querySelector('#page1 .evodock');
+    const evoDock=document.querySelector('#page1 .evodock,#page1 .nv-foot');
     const dockh=evoDock?evoDock.offsetHeight:(parseFloat(getComputedStyle(document.body).getPropertyValue('--dockh'))||0);
     b.style.left=Math.max(6,w-b.offsetWidth-10)+'px';
-    b.style.top=Math.max(6,h-b.offsetHeight-dockh-18)+'px';
+    b.style.top=Math.max(6,h-b.offsetHeight-dockh-36)+'px';
   }
   clampBar();
 }
@@ -2858,6 +3312,22 @@ function fmtTime(s){
   return h>0?`${h}:${p(m)}:${p(x)}`:`${p(m)}:${p(x)}`;
 }
 let last=performance.now(),domTimer=0;
+/* 定位是跳着来的，地图跟着跳就是「卡住不动」：
+   两次定位之间按当前车速沿航向把位置往前推，显示位置再平滑追上去 */
+function glide(dt){
+  const a=state.anchor,p=state.pos;
+  if(!a||!p)return;
+  const age=(Date.now()-a.ts)/1000;
+  let la=a.lat,lo=a.lng;
+  if(state.speed>2&&age>0&&age<=a.cap){
+    const d=state.speed/3.6*age,R=6371000,rad=Math.PI/180,brg=state.heading*rad;
+    la+=d*Math.cos(brg)/R/rad;
+    lo+=d*Math.sin(brg)/(R*Math.cos(a.lat*rad))/rad;
+  }
+  if(haversine([p.lat,p.lng],[la,lo])>400){state.pos={lat:la,lng:lo};return;}
+  const k=1-Math.exp(-dt/.35);
+  state.pos={lat:p.lat+(la-p.lat)*k,lng:p.lng+(lo-p.lng)*k};
+}
 function loop(now){
   const dt=Math.min((now-last)/1000,.1);last=now;
 
@@ -2881,9 +3351,11 @@ function loop(now){
     if(imu.lock&&state.speed<3)state.speed=0;
     if(state.speed<.4&&target<.4)state.speed=0;
     if(cloudHasPos()){
-      const p=cloudWgs(v);
-      if(state.pos&&haversine([state.pos.lat,state.pos.lng],[p.lat,p.lng])>15)state.heading=bearingBetween(state.pos,p);
-      state.pos=p;
+      const p=cloudWgs(v),a=state.anchor;
+      if(!a||a.lat!==p.lat||a.lng!==p.lng){
+        if(a&&haversine([a.lat,a.lng],[p.lat,p.lng])>15)state.heading=bearingBetween(a,p);
+        state.anchor={lat:p.lat,lng:p.lng,ts:v.gpsTs||Date.now(),cap:15};
+      }
     }
   }else{
     const age=state.gps.lastTs?(Date.now()-state.gps.lastTs)/1000:1e9;
@@ -2904,6 +3376,7 @@ function loop(now){
     if(imu.lock&&state.speed<3)state.speed=0;
     if(state.speed<.4&&target<.4)state.speed=0;
   }
+  if(state.source!=='demo')glide(dt);
   if(state.speed>state.maxSpd)state.maxSpd=state.speed;
   $('speedNum').textContent=Math.round(dispSpd(state.speed));
 
@@ -2988,7 +3461,7 @@ function updateDOM(){
 function ringSync(){
   const k=Math.max(0,Math.min(1,state.speed/120));
   const sb=$('spdBar');
-  if(sb)sb.style.width=(k*100).toFixed(1)+'%';
+  if(sb){const v=(k*100).toFixed(1)+'%';if(sb.dataset.v==='h')sb.style.height=v;else sb.style.width=v;}
   if(document.body.dataset.home!=='ring')return;
   const f=$('ringFill');if(!f)return;
   const L=f.getTotalLength();if(!L)return;
@@ -3005,7 +3478,8 @@ function ringSync(){
 
 /* ---------- 座舱版：分段速度带 ---------- */
 function cockpitRender(){
-  if(document.body.dataset.home!=='cockpit')return;
+  const nova=document.body.dataset.skin==='nova';
+  if(!nova&&document.body.dataset.home!=='cockpit')return;
   const k=Math.max(0,Math.min(1,state.speed/120));
   const f=$('segFill');
   if(f)f.style.clipPath='inset(0 '+((1-k)*100).toFixed(1)+'% 0 0)';
@@ -3051,23 +3525,24 @@ function evoRender(){
 const HOME_STORE='ytdash.home';
 const HOMES=['ring','map','classic','cockpit','evo'];
 const HOME_NAME={ring:'环形码表',map:'地图融合',classic:'经典卡片',cockpit:'数字座舱',evo:'全景 HUD'};
-let skelNew=null;
+let skelNew=null,mounted='';
 /* 地图卡只有一个实例，切换样式时把它挪进当前骨架 */
 function mountHome(v){
   const p1=$('page1'),map=$('miniWrap');
-  if(v==='classic'||v==='evo'){
-    if(!skelNew)skelNew=[...p1.children].filter(n=>n!==map);
-    skelNew.forEach(n=>n.remove());
-    p1.appendChild($(v==='evo'?'tplEvo':'tplClassic').content.cloneNode(true));
-    if(v==='evo')p1.querySelector('.evo').insertBefore(map,p1.querySelector('.evodock'));
-    else p1.querySelector('.col-right').appendChild(map);
-  }else{
-    if(skelNew){
-      [...p1.children].forEach(n=>{if(n!==map)n.remove();});
-      skelNew.forEach(n=>p1.appendChild(n));
-    }
+  const want=document.body.dataset.skin==='nova'?'nova':(v==='classic'||v==='evo'?v:'base');
+  if(!skelNew)skelNew=[...p1.children].filter(n=>n!==map);
+  if(want===mounted)return;
+  mounted=want;
+  [...p1.children].forEach(n=>{if(n!==map)n.remove();});
+  if(want==='base'){
+    skelNew.forEach(n=>p1.appendChild(n));
     const tele=p1.querySelector('.tele');
     if(tele)p1.insertBefore(map,tele);else p1.appendChild(map);
+  }else{
+    p1.appendChild($(want==='nova'?'tplNova':want==='evo'?'tplEvo':'tplClassic').content.cloneNode(true));
+    if(want==='nova')p1.querySelector('.nv-map').appendChild(map);
+    else if(want==='evo')p1.querySelector('.evo').insertBefore(map,p1.querySelector('.evodock'));
+    else p1.querySelector('.col-right').appendChild(map);
   }
   curMode=null;wxKey='';
 }
@@ -3086,9 +3561,79 @@ $('homeSeg').addEventListener('click',e=>{
   if(b)setHome(b.dataset.h);
 });
 try{setHome(localStorage.getItem(HOME_STORE)||'ring',false);}catch(e){setHome('ring',false);}
+/* ---------- 屏幕边框光带：按 iOS 连续圆角画，四角跟着屏幕圆角走，不会被屏幕切掉 ---------- */
+function cornerRing(W,H,r,inset,rev){
+  const x0=inset,y0=inset,x1=W-inset,y1=H-inset;
+  /* iOS 连续圆角的三段三次贝塞尔 */
+  const p=1.528665*r,a=1.088493*r,b=.868407*r,c=.631494*r,d=.074911*r,e=.169060*r,f=.372824*r;
+  /* 每段是 [终点, 控制点1, 控制点2]，直线段没有控制点；顺时针 */
+  const S=[
+    [[x1-p,y0]],
+    [[x1-c,y0+d],[x1-a,y0],[x1-b,y0]],
+    [[x1-d,y0+c],[x1-f,y0+e],[x1-e,y0+f]],
+    [[x1,y0+p],[x1,y0+b],[x1,y0+a]],
+    [[x1,y1-p]],
+    [[x1-d,y1-c],[x1,y1-a],[x1,y1-b]],
+    [[x1-c,y1-d],[x1-e,y1-f],[x1-f,y1-e]],
+    [[x1-p,y1],[x1-b,y1],[x1-a,y1]],
+    [[x0+p,y1]],
+    [[x0+c,y1-d],[x0+a,y1],[x0+b,y1]],
+    [[x0+d,y1-c],[x0+f,y1-e],[x0+e,y1-f]],
+    [[x0,y1-p],[x0,y1-b],[x0,y1-a]],
+    [[x0,y0+p]],
+    [[x0+d,y0+c],[x0,y0+a],[x0,y0+b]],
+    [[x0+c,y0+d],[x0+e,y0+f],[x0+f,y0+e]],
+    [[x0+p,y0],[x0+b,y0],[x0+a,y0]]
+  ];
+  const pt=q=>q[0].toFixed(2)+' '+q[1].toFixed(2);
+  let s;
+  if(!rev){
+    s='M'+pt([x0+p,y0]);
+    for(const [end,c1,c2] of S)s+=c1?'C'+pt(c1)+' '+pt(c2)+' '+pt(end):'L'+pt(end);
+  }else{
+    /* 内圈反向绕：外圈顺时针、内圈逆时针，nonzero 填充规则下正好挖出一条光带 */
+    s='M'+pt(S[S.length-1][0]);
+    for(let i=S.length-1;i>=0;i--){
+      const [end,c1,c2]=S[i],prev=i?S[i-1][0]:[x0+p,y0];
+      s+=c1?'C'+pt(c2)+' '+pt(c1)+' '+pt(prev):'L'+pt(prev);
+    }
+  }
+  return s+'Z';
+}
+function syncEdge(){
+  document.querySelectorAll('#edge b').forEach(el=>{
+    const W=el.offsetWidth,H=el.offsetHeight;
+    if(!W||!H)return;
+    const t=parseFloat(getComputedStyle(el).paddingTop)||0;   /* 光带粗细跟着各层的 padding 走 */
+    const R=Math.min(62,W/3.1,H/3.1);                        /* iPhone Pro 机型屏幕圆角 62pt */
+    /* 外沿贴屏幕边，内沿按各层 padding 往里收；粗一点才盖得住屏幕圆角 */
+    el.style.clipPath='path("'+cornerRing(W,H,R,0)+cornerRing(W,H,Math.max(1,R-t),t,true)+'")';
+  });
+}
+window.addEventListener('resize',syncEdge);
+/* ---------- 皮肤切换：新版/ 原版；新版换的是首页骨架，原版整套样式不动 ---------- */
+const SKIN_STORE='ytdash.skin';
+const SKINS=['nova','base'];
+function setSkin(k,save){
+  const v=SKINS.indexOf(k)<0?'nova':k;
+  if(v==='base')delete document.body.dataset.skin;else document.body.dataset.skin=v;
+  document.querySelectorAll('#skinSeg button').forEach(b=>b.classList.toggle('sel',b.dataset.k===v));
+  if(save!==false){try{localStorage.setItem(SKIN_STORE,v);}catch(e){}}
+  mountHome(document.body.dataset.home);
+  syncEdge();
+  if(save!==false){updateDOM();setTimeout(()=>{if(eng){eng.resize();recenter();}},150);}
+  /* 骨架换了高度，控制台没被拖过就重新摆一次，别压住底部的电量条 */
+  try{if(!localStorage.getItem(BAR_POS_STORE))barPlace();}catch(e){}
+}
+$('skinSeg').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-k]');
+  if(b)setSkin(b.dataset.k);
+});
+try{setSkin(localStorage.getItem(SKIN_STORE)||'nova',false);}catch(e){setSkin('nova',false);}
 /* ---------- 启动 ---------- */
 applyWall(document.documentElement.dataset.wall||'neon');
 syncBarH();
+syncEdge();
 initMap();
 /* 天气：先用缓存渲染，再拉取；每分钟检查是否过期或已移动超过 10 km */
 wxRender();wxFetch();setInterval(wxTick,60000);

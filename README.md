@@ -2,15 +2,16 @@
 
 GPS 骑行仪表网页应用。把手机或车机变成一块码表，实时显示车速、里程、骑行时间，并融合地图、天气与小牛电动车云端数据。支持竖屏、横屏与旋转模式，可作为 PWA 安装，也可嵌入 iOS 壳通过热更新升级。
 
-当前版本 v2.27。
+当前版本 v2.31。
 
 ## 功能特性
 
-- 两套皮肤：新版 nova 与原版 base，控制台一键切换，默认新版
+- 四套界面皮肤：新版 nova、A 标准、B 灵动岛、C 检查器，控制台一键切换，默认新版
 - 新版 nova：地图整幅铺底，左侧纵向速度轨加右侧四列数据矩阵，底部电量条；横屏与旋转模式把仪表收成左上角仪表簇并垫深色底板
-- 原版 base：五种首页样式——环形码表、地图融合、经典卡片、数字座舱、全景 HUD，双击首页空白处循环切换
-- 数字座舱：大车速与档位胶囊、0–120 km/h 分段速度带、电量条，竖排仪表加大地图
-- 全景 HUD：地图铺满屏幕边缘，底部仪表坞含大车速、滑动刻度尺与文字数据带，参考 CarPlay Ultra 仪表风格
+- A 标准：底部一条停靠胶囊，车速、指标、电量都在里面
+- B 灵动岛：车速和天气放在顶部岛里，底部只留指标和电量
+- C 检查器：竖屏底部左右分栏，横屏与旋转模式变成左侧竖排侧栏
+- 三档材质：通透为真玻璃、镜面为默认深色亮面、实色不含玻璃，在 A/B/C 皮肤下可选
 - 地图引擎：填入高德 Key 后启用高德 JS SDK，未填则使用免 Key 的高德瓦片地图
 - 实时遥测：车速、里程、骑行时间、最高速度、电量、锁车状态等
 - 主车速数字用系统圆体，刻度与时钟用 Orbitron 字体
@@ -32,11 +33,6 @@ vendor/                 本地依赖：Orbitron 字体、Leaflet
 server/                 Node 版小牛云端中转服务
   niu-proxy.js          零依赖中转服务，Node 18+
   config.example.json   配置模板，复制为 config.json 后填写
-worker/                 Cloudflare Worker 版中转服务
-  src/index.js          Worker 入口
-  public/index.html     静态托管的网页副本
-  wrangler.toml         Worker 配置
-  sync-public.sh        把根目录 index.html 同步到 public
 ```
 
 ## 快速开始
@@ -63,7 +59,7 @@ worker/                 Cloudflare Worker 版中转服务
 
 ## 中转服务部署
 
-### 方式一：Node 服务
+复制配置模板并填写账号信息，然后启动 Node 服务：
 
 ```bash
 cp server/config.example.json server/config.json
@@ -71,20 +67,7 @@ cp server/config.example.json server/config.json
 node server/niu-proxy.js
 ```
 
-服务默认监听 127.0.0.1:8787，同时托管网页并暴露只读车辆接口。对外提供服务时需显式配置 allowOrigin 与 apiKey。
-
-### 方式二：Cloudflare Worker
-
-```bash
-cd worker
-npx wrangler@latest secret put NIU_ACCOUNT
-npx wrangler@latest secret put NIU_PASSWORD
-npx wrangler@latest secret put API_KEY
-# 编辑 wrangler.toml 里的变量，把 NIU_MOCK 改为 "false" 并填入 NIU_SN
-npm run deploy
-```
-
-账号、密码、API Key 属于密钥，用 wrangler secret put 设置，不要写进 wrangler.toml。部署前 sync-public.sh 会把根目录 index.html 同步到 worker/public。
+服务默认监听 127.0.0.1:8787，同时托管网页并暴露只读车辆接口。对外提供服务时需显式配置 allowOrigin 与 apiKey。账号、密码、API Key 属于密钥，不要提交到仓库。
 
 ## 配置项一览
 
@@ -94,8 +77,7 @@ npm run deploy
 | index.html | CLOUD_URL / CLOUD_KEY / CLOUD_COORD | 中转地址、密钥与坐标系 |
 | server/config.json | account / password / sn | 小牛账号、密码、车辆 SN |
 | server/config.json | apiKey / allowOrigin | 中转访问密钥与跨源白名单 |
-| worker secret | NIU_ACCOUNT / NIU_PASSWORD / API_KEY | Worker 版密钥 |
-| worker/wrangler.toml | NIU_MOCK / NIU_SN / NIU_COUNTRY | 模拟开关、车辆 SN、国家码 |
+| server/config.json | mock / minInterval / tokenTtl | 模拟开关、请求间隔、token 复用时长 |
 
 ## 隐私与安全
 

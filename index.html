@@ -70,6 +70,7 @@ body::before{
 /* ---------- 顶栏：左侧按钮组 / 居中时间 / 右侧状态图标 ---------- */
 .topbar{flex:0 0 auto;display:grid;grid-template-columns:1fr auto 1fr;grid-template-areas:'left clock sigs';align-items:center;gap:14px;padding:calc(14px + var(--sat)) calc(20px + var(--sar)) 10px calc(20px + var(--sal))}
 .tblock{grid-area:clock;display:flex;flex-direction:column;align-items:center;line-height:1.05;justify-self:center;text-align:center}
+.tbinfo{display:contents}
 .clock{font-family:var(--digit);font-weight:900;font-style:italic;font-size:34px;letter-spacing:1px;text-shadow:0 2px 14px rgba(0,0,0,.5)}
 .date{font-size:13px;color:#dfe5f2;margin-top:4px;letter-spacing:1px;text-shadow:0 1px 8px rgba(0,0,0,.5)}
 .tleft{grid-area:left;display:flex;align-items:center;gap:10px;justify-self:start;min-width:0}
@@ -1066,9 +1067,7 @@ body[data-skin="nova"] #page1 .nv{position:absolute;inset:0}
 body[data-skin="nova"] #page1 .nv-map{position:absolute;inset:0;z-index:0}
 body[data-skin="nova"] #page1 .nv-map::after{
   content:'';position:absolute;inset:0;z-index:2;pointer-events:none;
-  background:
-    linear-gradient(180deg,rgba(7,8,11,.94) 0,rgba(7,8,11,.88) 20%,rgba(7,8,11,.3) 34%,rgba(7,8,11,.16) 76%,rgba(7,8,11,.72) 90%,rgba(7,8,11,.94) 100%),
-    rgba(7,8,11,.12);
+  background:rgba(7,8,11,.1);
 }
 /* 竖屏下原版给地图卡写死了高度，这里要盖回去，否则地图撑不满整页 */
 html:not(.rot90):not(.rot270) body[data-skin="nova"] #page1 .mapcard{position:absolute;inset:0;height:auto;min-height:0;flex:none}
@@ -1085,6 +1084,8 @@ body[data-skin="nova"] #page1 .nv-main{
   display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;
   grid-template-areas:'speed matrix' 'wx matrix';
   column-gap:14px;row-gap:8px;align-items:start;
+  /* 地图不再压暗角，白字靠这块底板和地图隔开 */
+  background:rgba(7,8,11,.76);border-radius:14px;padding:10px 12px;
 }
 body[data-skin="nova"] #page1 .nv-speed{grid-area:speed;align-self:start;display:flex;flex-direction:column;align-items:flex-start;line-height:1}
 body[data-skin="nova"] #page1 .nv-num{
@@ -1099,13 +1100,6 @@ body[data-skin="nova"] #page1 .nv-speed .mode{
   font-size:11px;font-weight:700;letter-spacing:.14em;
 }
 body[data-skin="nova"] #page1 .nv-speed .mode .mdot{width:6px;height:6px;box-shadow:none}
-/* 纵向速度轨：竖装时不要，横屏和旋转模式才留 */
-body[data-skin="nova"] #page1 .nv-rail{grid-area:rail;display:none}
-body[data-skin="nova"] #page1 .nv-rail-track{position:relative;flex:0 0 6px;width:6px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden}
-body[data-skin="nova"] #page1 .nv-rail-track i{position:absolute;left:0;right:0;bottom:0;height:0;border-radius:3px;background:var(--ec);transition:height .25s,background .45s}
-body[data-skin="nova"] #page1 .nv-rail-track b{position:absolute;left:0;right:0;height:1px;background:rgba(255,255,255,.4)}
-body[data-skin="nova"] #page1 .nv-rail-scale{position:relative;flex:1 1 auto;min-width:22px;font-family:var(--num);font-size:9px;font-weight:700;color:#9aa4b8;font-variant-numeric:tabular-nums}
-body[data-skin="nova"] #page1 .nv-rail-scale span{position:absolute;left:0;transform:translateY(50%);white-space:nowrap}
 /* 数据矩阵：四列排，尽量少占地方 */
 body[data-skin="nova"] #page1 .nv-matrix{grid-area:matrix;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px;align-content:start;min-width:0}
 body[data-skin="nova"] #page1 .nv-grp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 10px;grid-column:1/-1;min-width:0}
@@ -1128,7 +1122,7 @@ body[data-skin="nova"] #page1 .wx svg{width:16px;height:16px}
 body[data-skin="nova"] #page1 .wx b{font-family:var(--num);font-weight:700;font-style:normal;font-size:16px;color:var(--nv-txt)}
 body[data-skin="nova"] #page1 .wx small{display:none}
 /* 底部电量条 */
-body[data-skin="nova"] #page1 .nv-foot{grid-row:3;display:flex;align-items:center;gap:12px;padding-top:12px;border-top:1px solid var(--nv-line);min-width:0}
+body[data-skin="nova"] #page1 .nv-foot{grid-row:3;display:flex;align-items:center;gap:12px;padding:10px 12px;background:rgba(7,8,11,.76);border-radius:14px;min-width:0}
 body[data-skin="nova"] #page1 .nv-bat{display:flex;align-items:center;gap:10px;flex:1 1 auto;min-width:0}
 body[data-skin="nova"] #page1 .nv-bat .nv-lab{flex:0 0 auto;font-size:10px;letter-spacing:.14em;color:var(--nv-dim)}
 body[data-skin="nova"] #page1 .nv-bat b{flex:0 0 auto;font-family:var(--num);font-weight:800;font-size:20px;line-height:1;color:var(--nv-txt);font-variant-numeric:tabular-nums}
@@ -1141,8 +1135,7 @@ body[data-skin="nova"] #page1 .nv-bat em{flex:0 0 auto;font-style:normal;font-si
 /* 横屏 / 旋转模式：仪表收成左上角一小块，电量条紧跟其后，地图其余部分全部让出来 */
 @media (orientation:landscape){
   body[data-skin="nova"] #page1 .nv-hud{grid-template-columns:minmax(0,48%) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);column-gap:20px}
-  body[data-skin="nova"] #page1 .nv-main{grid-column:1;grid-row:1;grid-template-columns:auto auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:'speed rail matrix' 'wx rail matrix';align-content:start}
-  body[data-skin="nova"] #page1 .nv-rail{display:flex;gap:8px;min-height:84px;padding-top:2px}
+  body[data-skin="nova"] #page1 .nv-main{grid-column:1;grid-row:1;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:'speed matrix' 'wx matrix';align-content:start}
   body[data-skin="nova"] #page1 .nv-foot{grid-column:1;grid-row:2;align-self:start}
   /* 横屏不垫暗幕：左上角那一坨压暗看着像阴影，地图本身就是深色的，文字直接压上去 */
   body[data-skin="nova"] #page1 .nv-map::after{background:rgba(7,8,11,.1)}
@@ -1152,8 +1145,7 @@ body[data-skin="nova"] #page1 .nv-bat em{flex:0 0 auto;font-style:normal;font-si
   body[data-skin="nova"] #page1 .nv-foot{background:rgba(7,8,11,.76);border-radius:0 0 14px 14px;padding:10px 12px 12px}
 }
 html.rot90 body[data-skin="nova"] #page1 .nv-hud,html.rot270 body[data-skin="nova"] #page1 .nv-hud{grid-template-columns:minmax(0,48%) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);column-gap:20px}
-html.rot90 body[data-skin="nova"] #page1 .nv-main,html.rot270 body[data-skin="nova"] #page1 .nv-main{grid-column:1;grid-row:1;grid-template-columns:auto auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:'speed rail matrix' 'wx rail matrix';align-content:start}
-html.rot90 body[data-skin="nova"] #page1 .nv-rail,html.rot270 body[data-skin="nova"] #page1 .nv-rail{display:flex;gap:8px;min-height:84px;padding-top:2px}
+html.rot90 body[data-skin="nova"] #page1 .nv-main,html.rot270 body[data-skin="nova"] #page1 .nv-main{grid-column:1;grid-row:1;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:'speed matrix' 'wx matrix';align-content:start}
 html.rot90 body[data-skin="nova"] #page1 .nv-foot,html.rot270 body[data-skin="nova"] #page1 .nv-foot{grid-column:1;grid-row:2;align-self:start}
 html.rot90 body[data-skin="nova"] #page1 .nv-map::after,html.rot270 body[data-skin="nova"] #page1 .nv-map::after{background:rgba(7,8,11,.1)}
 html.rot90 body[data-skin="nova"] #page1 .nv-num,html.rot270 body[data-skin="nova"] #page1 .nv-num{font-size:clamp(40px,11vw,60px)}
@@ -1221,6 +1213,404 @@ body[data-skin="nova"] #edge .core b{padding:4px}
 body[data-skin="nova"] .bikeicon,body[data-skin="nova"] .vehicon{filter:none}
 body[data-skin="nova"] .dock{box-shadow:none}
 html:not(.rot90):not(.rot270) body[data-skin="nova"] .siggrp.veh,html:not(.rot90):not(.rot270) body[data-skin="nova"] .siggrp.dev{background:none;box-shadow:none}
+
+/* ================= 皮肤「iOS 27」家族 =================
+   ios27a 标准停靠 / ios27b 灵动岛 / ios27c 检查器
+   规范依据：Apple HIG《Materials》《Adopting Liquid Glass》与 iOS 27 的玻璃调整
+   · 液态玻璃只用于功能层，内容层用标准材质 —— 第二页是分组列表材质，不是玻璃
+   · 玻璃省着用、不叠玻璃：玻璃面内部只有填充和分隔线
+   · 圆角同心：内圆角 = 外圆角 − 内边距
+   · 顶栏按功能分组，同一组背景里不混文字和图标
+   · 文字用系统活力色，最小 11pt，点按目标不小于 44pt
+   · 内容滚到工具栏下面时要有滚动边缘效果
+   · iOS 27 的玻璃：边缘更深、高光更亮、不用外投影 */
+body[data-skin^="ios27"]{
+  /* 默认材质「镜面」：深色亮面 + 一圈渐变高光边，不发灰 */
+  --gl-fill:linear-gradient(var(--gl-dim),var(--gl-dim)),linear-gradient(180deg,rgba(56,59,68,.72),rgba(22,23,28,.8) 52%,rgba(12,13,16,.86));
+  --gl-rim:linear-gradient(172deg,rgba(255,255,255,.52) 0%,rgba(255,255,255,.12) 26%,rgba(255,255,255,.04) 60%,rgba(255,255,255,.18) 100%);
+  --gl-fx:blur(34px) saturate(1.7);
+  --gl-in:inset 0 1px 0 rgba(255,255,255,.34),inset 0 18px 28px -20px rgba(255,255,255,.28),inset 0 -14px 22px -16px rgba(0,0,0,.5);
+  --gl-dim:rgba(0,0,0,0);--gl-edge:rgba(255,255,255,.14);
+  --fill:rgba(255,255,255,.09);--fill2:rgba(255,255,255,.2);
+  --r-card:26px;--r-in:14px;
+  --lbl:#fff;--lbl2:rgba(235,235,245,.62);--lbl3:rgba(235,235,245,.34);
+  --sep:rgba(255,255,255,.12);--green:#30d158;--red:#ff453a;
+  --mat:#1c1c1e;--mat-bg:#000;
+  --nv-line:rgba(255,255,255,.09);--nv-dim:#737c8d;--nv-txt:#f3f6fb;--nv-bg:#07080b;
+  --sans:-apple-system,BlinkMacSystemFont,'SF Pro Text','PingFang SC','Microsoft YaHei','Noto Sans SC',sans-serif;
+}
+body[data-skin^="ios27"]::before{background:none}
+body[data-skin^="ios27"]::after{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;background:#0b0b0d}
+/* 跑马灯边框会把玻璃的描边吃掉，这套皮肤里关掉 */
+body[data-skin^="ios27"] #edge{box-shadow:none}
+body[data-skin^="ios27"] #edge .soft,body[data-skin^="ios27"] #edge .core{display:none}
+/* 三档材质：通透/ 镜面/ 实色
+   通透档在白昼地图上按规范补 35% 压暗层 */
+body[data-skin^="ios27"][data-glass="clear"]{
+  --gl-fill:linear-gradient(var(--gl-dim),var(--gl-dim)),linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.03) 46%,rgba(0,0,0,.12));
+  --gl-rim:linear-gradient(165deg,rgba(255,255,255,.72) 0%,rgba(255,255,255,.18) 28%,rgba(255,255,255,.06) 60%,rgba(255,255,255,.26) 100%);
+  --gl-fx:blur(18px) saturate(2.6);
+  --gl-in:inset 0 1px 0 rgba(255,255,255,.62),inset 0 22px 32px -22px rgba(255,255,255,.42),inset 0 -14px 22px -16px rgba(0,0,0,.32);
+  --fill:rgba(255,255,255,.13);--fill2:rgba(255,255,255,.25);
+}
+html[data-map="light"] body[data-skin^="ios27"][data-glass="clear"]{--gl-dim:rgba(0,0,0,.35)}
+body[data-skin^="ios27"][data-glass="tint"]{
+  --gl-fill:linear-gradient(180deg,#25272c,#17181c);
+  --gl-rim:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.05));
+  --gl-fx:none;
+  --gl-in:inset 0 1px 0 rgba(255,255,255,.07);
+  --fill:rgba(255,255,255,.07);--fill2:rgba(255,255,255,.16);
+}
+@media (prefers-reduced-transparency:reduce){
+  body[data-skin^="ios27"],body[data-skin^="ios27"][data-glass="clear"],body[data-skin^="ios27"][data-glass="tint"]{
+    --gl-fill:linear-gradient(180deg,#25272c,#17181c);
+    --gl-rim:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.05));
+    --gl-fx:none;
+    --gl-in:inset 0 1px 0 rgba(255,255,255,.07);
+  }
+}
+
+/* ---------- 玻璃面：只给功能层，配方统一 ---------- */
+body[data-skin^="ios27"] .cap,
+body[data-skin^="ios27"] #page1 .nv-main,
+body[data-skin^="ios27"] #page1 .nv-island,
+body[data-skin^="ios27"] #bar,
+body[data-skin^="ios27"] #toast{
+  background:var(--gl-fill) padding-box,var(--gl-rim) border-box;
+  border:1px solid transparent;
+  -webkit-backdrop-filter:var(--gl-fx);backdrop-filter:var(--gl-fx);
+  box-shadow:var(--gl-in);
+}
+body[data-skin^="ios27"] .cap,body[data-skin^="ios27"] #toast{border-radius:999px}
+body[data-skin^="ios27"] #page1 .nv-main,
+body[data-skin^="ios27"] #page1 .nv-island,
+body[data-skin^="ios27"] #bar{border-radius:var(--r-card)}
+
+/* ---------- 顶栏：浮在内容上的分组胶囊，文字一组、页签一组、图标按功能分组 ---------- */
+body[data-skin^="ios27"] .topbar{
+  position:absolute;top:0;left:0;right:0;z-index:6;pointer-events:none;
+  display:flex;flex-wrap:wrap;align-items:center;gap:8px;
+  padding:calc(8px + var(--sat)) calc(12px + var(--sar)) 8px calc(12px + var(--sal));
+  background:none;border:0;
+}
+body[data-skin^="ios27"] .tleft,body[data-skin^="ios27"] .tblock,body[data-skin^="ios27"] .sigs{display:contents}
+body[data-skin^="ios27"] .topbar .cap{pointer-events:auto}
+body[data-skin^="ios27"] .tbinfo{order:1;display:flex;align-items:center;gap:8px;padding:0 14px;min-height:44px}
+body[data-skin^="ios27"] .clock{font-family:var(--num);font-weight:600;font-size:17px;letter-spacing:0;line-height:1.2;color:var(--lbl);text-shadow:none;font-variant-numeric:tabular-nums}
+body[data-skin^="ios27"] .date{font-size:13px;letter-spacing:0;color:var(--lbl2);margin:0;text-shadow:none;white-space:nowrap}
+body[data-skin^="ios27"] .rothint{display:none}
+body[data-skin^="ios27"] .pagedots{order:2;margin:0 0 0 auto;padding:0;gap:0}
+body[data-skin^="ios27"] .pagedots button{width:auto;height:44px;padding:0 16px;border:0;background:none;border-radius:999px;color:var(--lbl2);font-size:15px;font-weight:600;letter-spacing:0}
+body[data-skin^="ios27"] .pagedots button::before{display:none}
+body[data-skin^="ios27"] .pagedots button i{display:inline;font-style:normal;border:0;padding:0}
+body[data-skin^="ios27"] .pagedots button.sel{color:var(--lbl);background:var(--fill2)}
+body[data-skin^="ios27"] .vstat{order:3;padding:0 12px;gap:10px;min-height:44px}
+body[data-skin^="ios27"] .vs{color:var(--lbl3)}
+body[data-skin^="ios27"] .vs[data-on="1"]{color:var(--lbl)}
+body[data-skin^="ios27"] .vs svg{width:20px;height:20px}
+body[data-skin^="ios27"] .siggrp{order:4;height:auto;min-height:44px;padding:0 12px;gap:10px}
+body[data-skin^="ios27"] .siggrp em,body[data-skin^="ios27"] .siggrp.veh em,body[data-skin^="ios27"] .siggrp.dev em{padding:0;background:none;color:var(--lbl2)}
+body[data-skin^="ios27"] .sig{color:var(--lbl2)}
+body[data-skin^="ios27"] .sig.off{color:var(--lbl3)}
+body[data-skin^="ios27"] .sig.ok{color:var(--green)}
+body[data-skin^="ios27"] .sig.bad{color:var(--red)}
+body[data-skin^="ios27"] .sig svg{width:20px;height:20px}
+/* 竖屏原版给顶栏写死了网格和胶囊尺寸，这里按同样写法盖回来 */
+@media (orientation:portrait),(max-width:620px){
+  html:not(.rot90):not(.rot270) body[data-skin^="ios27"] .topbar{
+    display:flex;grid-template-columns:none;grid-template-areas:none;
+    padding:calc(8px + var(--sat)) calc(12px + var(--sar)) 8px calc(12px + var(--sal));
+  }
+  html:not(.rot90):not(.rot270) body[data-skin^="ios27"] .clock{font-size:17px;grid-area:auto;align-self:auto}
+  html:not(.rot90):not(.rot270) body[data-skin^="ios27"] .date{font-size:13px;grid-area:auto;margin:0;line-height:1.2;align-self:auto}
+  html:not(.rot90):not(.rot270) body[data-skin^="ios27"] .pagedots{grid-area:auto;justify-self:auto;margin:0 0 0 auto}
+  html:not(.rot90):not(.rot270) body[data-skin^="ios27"] .vstat{grid-area:auto;justify-self:auto;padding:0 9px;gap:8px;border-radius:999px;min-height:44px}
+  html:not(.rot90):not(.rot270) body[data-skin^="ios27"] .vs{width:22px;height:22px}
+  html:not(.rot90):not(.rot270) body[data-skin^="ios27"] .vs svg{width:20px;height:20px}
+  html:not(.rot90):not(.rot270) body[data-skin^="ios27"] .sigs{grid-area:auto;flex-wrap:nowrap;gap:8px;justify-content:flex-start;justify-self:auto}
+  html:not(.rot90):not(.rot270) body[data-skin^="ios27"] .siggrp{height:auto;min-height:44px;gap:8px;padding:0 9px;border-radius:999px}
+  html:not(.rot90):not(.rot270) body[data-skin^="ios27"] .siggrp em{height:auto;padding:0;border-radius:0}
+  html:not(.rot90):not(.rot270) body[data-skin^="ios27"] .siggrp em svg{width:20px;height:20px}
+  html:not(.rot90):not(.rot270) body[data-skin^="ios27"] .sig svg{width:20px;height:20px}
+  html:not(.rot90):not(.rot270) body[data-skin^="ios27"] .rothint{display:none}
+}
+:is(html.rot90,html.rot270) body[data-skin^="ios27"] .topbar{
+  padding-left:max(44px,calc(12px + var(--sal)));padding-right:max(44px,calc(12px + var(--sar)));
+}
+/* 第二页：内容会滚到工具栏下面，加滚动边缘效果保证可读 */
+body[data-skin^="ios27"][data-page="2"] .topbar::before{
+  content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:rgba(0,0,0,.66);
+  -webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);
+}
+
+/* ---------- 首页：地图整幅铺到工具栏下面，仪表浮在上面 ---------- */
+html:not(.rot90):not(.rot270) body[data-skin^="ios27"][data-page="1"]{overflow:hidden}
+body[data-skin^="ios27"] #page1{flex:1 1 auto;min-height:0;padding:0;overflow:hidden;position:relative;background:var(--nv-bg)}
+body[data-skin^="ios27"] #page1:not([hidden]){display:block}
+body[data-skin^="ios27"] #page1 .nv{position:absolute;inset:0}
+body[data-skin^="ios27"] #page1 .nv-map{position:absolute;inset:0;z-index:0}
+body[data-skin^="ios27"] #page1 .nv-map::after{content:'';position:absolute;inset:0;z-index:2;pointer-events:none;background:rgba(7,8,11,.06)}
+/* 竖屏下原版给地图卡写死了高度，这里要盖回去，否则地图撑不满整页 */
+html:not(.rot90):not(.rot270) body[data-skin^="ios27"] #page1 .mapcard{position:absolute;inset:0;height:auto;min-height:0;flex:none}
+body[data-skin^="ios27"] #page1 .mapcard{position:absolute;inset:0;height:auto;min-height:0;flex:none;border:0;border-radius:0;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+body[data-skin^="ios27"] #page1 .mapcard:hover{border-color:transparent;box-shadow:none}
+body[data-skin^="ios27"] #page1 .mchip{display:none}
+body[data-skin^="ios27"] #page1 .nv-hud{
+  position:absolute;inset:0;z-index:3;pointer-events:none;
+  padding:calc(var(--tbh,112px) + 8px) calc(12px + var(--sar)) calc(22px + var(--sab)) calc(12px + var(--sal));
+}
+
+/* ---------- 仪表内部：只有填充和分隔线，不再套第二层玻璃 ---------- */
+body[data-skin^="ios27"] #page1 .nv-main{padding:12px 14px;display:grid;gap:0;min-width:0;pointer-events:auto}
+body[data-skin^="ios27"] #page1 .nv-speed{display:flex;flex-direction:column;align-items:flex-start;line-height:1;min-width:0}
+body[data-skin^="ios27"] #page1 .nv-num{font-family:var(--num);font-weight:700;font-style:normal;font-size:clamp(48px,14vw,72px);line-height:.92;letter-spacing:-.02em;color:var(--lbl);font-variant-numeric:tabular-nums}
+body[data-skin^="ios27"] #page1 .nv-unit{font-family:var(--num);font-weight:600;font-size:13px;letter-spacing:0;color:var(--lbl2);margin-top:4px}
+body[data-skin^="ios27"] #page1 .nv-speed .mode{margin-top:8px;padding:5px 10px;border-radius:999px;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none;font-size:12px;font-weight:600;letter-spacing:0}
+body[data-skin^="ios27"] #page1 .nv-speed .mode .mdot{width:6px;height:6px;box-shadow:none}
+body[data-skin^="ios27"] #page1 .nv-wx{justify-self:end;align-self:start}
+body[data-skin^="ios27"] #page1 .wx{
+  display:inline-flex;align-items:center;gap:6px;margin:0;min-height:44px;padding:0 14px;border:0;border-radius:999px;cursor:pointer;
+  background:var(--fill);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none;pointer-events:auto;
+  font-size:13px;color:var(--lbl2);letter-spacing:0;white-space:nowrap;
+}
+body[data-skin^="ios27"] #page1 .wx svg{width:18px;height:18px}
+body[data-skin^="ios27"] #page1 .wx b{font-family:var(--num);font-weight:600;font-style:normal;font-size:16px;color:var(--lbl)}
+body[data-skin^="ios27"] #page1 .wx small{display:none}
+body[data-skin^="ios27"] #page1 .nv-matrix{display:grid;grid-template-columns:minmax(0,1fr);min-width:0}
+body[data-skin^="ios27"] #page1 .nv-grp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));min-width:0;padding:0;border:0;background:none;border-radius:0}
+body[data-skin^="ios27"] #page1 .nv-grp[hidden]{display:none}
+body[data-skin^="ios27"] #page1 .nv-grp + .nv-grp{border-top:1px solid var(--sep)}
+body[data-skin^="ios27"] #page1 .nv-cell{display:flex;flex-direction:column;gap:2px;padding:8px 10px;border:0;min-width:0}
+body[data-skin^="ios27"] #page1 .nv-cell:first-child{padding-left:0}
+body[data-skin^="ios27"] #page1 .nv-cell + .nv-cell{border-left:1px solid var(--sep)}
+body[data-skin^="ios27"] #page1 .nv-cell i{font-style:normal;font-size:11px;letter-spacing:0;color:var(--lbl2);white-space:nowrap}
+body[data-skin^="ios27"] #page1 .nv-cell b{font-family:var(--num);font-weight:600;font-size:16px;line-height:1.2;color:var(--lbl);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
+body[data-skin^="ios27"] #page1 .nv-cell small{font-size:11px;font-weight:400;color:var(--lbl2);margin-left:2px}
+body[data-skin^="ios27"] #page1 .nv-cell.wide{grid-column:1/-1;flex-direction:row;align-items:baseline;justify-content:space-between;gap:10px;padding:8px 0;border-left:0;border-top:1px solid var(--sep)}
+body[data-skin^="ios27"] #page1 .nv-cell.wide b{font-size:14px}
+/* 电量条是仪表里的一行，不是单独的玻璃 */
+body[data-skin^="ios27"] #page1 .nv-foot{
+  grid-area:foot;display:flex;align-items:center;gap:10px;padding:10px 0 2px;margin-top:2px;
+  border:0;border-top:1px solid var(--sep);background:none;border-radius:0;box-shadow:none;
+  -webkit-backdrop-filter:none;backdrop-filter:none;min-width:0;
+}
+body[data-skin^="ios27"] #page1 .nv-bat{display:flex;align-items:center;gap:10px;flex:1 1 auto;min-width:0}
+body[data-skin^="ios27"] #page1 .nv-bat .nv-lab{flex:0 0 auto;font-size:13px;color:var(--lbl2)}
+body[data-skin^="ios27"] #page1 .nv-bat b{flex:0 0 auto;font-family:var(--num);font-weight:700;font-size:20px;line-height:1;color:var(--lbl);font-variant-numeric:tabular-nums}
+body[data-skin^="ios27"] #page1 .nv-bat b small{font-size:13px;font-weight:400;color:var(--lbl2);margin-left:1px}
+body[data-skin^="ios27"] #page1 .nv-bar{flex:1 1 auto;min-width:30px;height:8px;border-radius:4px;background:var(--fill);overflow:hidden}
+body[data-skin^="ios27"] #page1 .nv-bar i{display:block;height:100%;width:0;border-radius:4px;background:var(--green);transition:width .4s}
+body[data-skin^="ios27"] #page1 .nv-bar.low i{background:var(--red)}
+body[data-skin^="ios27"] #page1 .nv-bat em{flex:0 0 auto;font-style:normal;font-size:13px;color:var(--lbl2);white-space:nowrap}
+
+/* ---------- A 标准：底部一条停靠胶囊，车速、指标、电量都在里面 ---------- */
+body[data-skin="ios27a"] #page1 .nv-hud{display:grid;grid-template-rows:minmax(0,1fr) auto}
+body[data-skin="ios27a"] #page1 .nv-main{
+  grid-row:2;grid-template-columns:auto minmax(0,1fr);
+  grid-template-areas:'speed wx' 'matrix matrix' 'foot foot';
+  column-gap:12px;row-gap:8px;align-items:start;
+}
+body[data-skin="ios27a"] #page1 .nv-speed{grid-area:speed}
+body[data-skin="ios27a"] #page1 .nv-wx{grid-area:wx}
+body[data-skin="ios27a"] #page1 .nv-matrix{grid-area:matrix}
+
+/* ---------- B 灵动岛：车速和天气在顶部岛里，底部只留指标和电量 ---------- */
+body[data-skin="ios27b"] #page1 .nv-hud{display:grid;grid-template-rows:auto minmax(0,1fr) auto;row-gap:8px}
+body[data-skin="ios27b"] #page1 .nv-speed.nv-island{
+  grid-row:1;justify-self:center;flex-direction:row;align-items:center;gap:10px;
+  padding:6px 8px 6px 18px;pointer-events:auto;
+}
+body[data-skin="ios27b"] #page1 .nv-speed.nv-island .nv-num{font-size:40px}
+body[data-skin="ios27b"] #page1 .nv-speed.nv-island .nv-unit{margin-top:0}
+body[data-skin="ios27b"] #page1 .nv-speed.nv-island .mode{margin-top:0}
+body[data-skin="ios27b"] #page1 .nv-speed.nv-island .nv-wx{margin-left:4px}
+body[data-skin="ios27b"] #page1 .nv-main{
+  grid-row:3;grid-template-columns:minmax(0,1fr);
+  grid-template-areas:'matrix' 'foot';
+  row-gap:8px;padding:10px 14px;
+}
+body[data-skin="ios27b"] #page1 .nv-matrix{grid-area:matrix}
+
+/* ---------- C 检查器：竖屏是底部左右分栏，横屏和旋转时变成左侧竖排侧栏 ---------- */
+body[data-skin="ios27c"] #page1 .nv-hud{display:grid;grid-template-rows:minmax(0,1fr) auto}
+body[data-skin="ios27c"] #page1 .nv-main{
+  grid-row:2;grid-template-columns:auto minmax(0,1fr);
+  grid-template-areas:'speed matrix' 'wx matrix' 'foot foot';
+  column-gap:14px;row-gap:6px;align-items:start;
+}
+body[data-skin="ios27c"] #page1 .nv-speed{grid-area:speed}
+body[data-skin="ios27c"] #page1 .nv-wx{grid-area:wx;justify-self:start}
+body[data-skin="ios27c"] #page1 .nv-matrix{grid-area:matrix}
+body[data-skin="ios27c"] #page1 .nv-grp{grid-template-columns:repeat(2,minmax(0,1fr))}
+body[data-skin="ios27c"] #page1 .nv-cell:nth-child(odd){border-left:0}
+body[data-skin="ios27c"] #page1 .nv-cell:nth-child(n+3){border-top:1px solid var(--sep)}
+body[data-skin="ios27c"] #page1 .nv-cell.wide{grid-column:1/-1}
+
+/* 横屏与旋转：旋转后主体是 874×402，和横屏一样，所以两边共用一套数值 */
+@media (orientation:landscape){
+  body[data-skin="ios27a"] #page1 .nv-main{
+    grid-template-columns:auto minmax(0,1fr) minmax(190px,240px);
+    grid-template-areas:'speed matrix foot' 'wx matrix foot';
+    align-content:center;padding:10px 14px;
+  }
+  body[data-skin="ios27a"] #page1 .nv-foot{align-self:center;border-top:0;border-left:1px solid var(--sep);padding:0 0 0 14px;margin:0;flex-direction:column;align-items:stretch;gap:6px}
+  body[data-skin="ios27a"] #page1 .nv-bat{flex-direction:column;align-items:stretch;gap:6px}
+  body[data-skin="ios27a"] #page1 .nv-bat em{order:2}
+  body[data-skin="ios27a"] #page1 .nv-num{font-size:44px}
+  body[data-skin="ios27a"] #page1 .nv-speed{display:grid;grid-template-columns:auto auto;grid-template-areas:'num num' 'unit mode';column-gap:8px;row-gap:4px;justify-content:start}
+  body[data-skin="ios27a"] #page1 .nv-num{grid-area:num}
+  body[data-skin="ios27a"] #page1 .nv-unit{grid-area:unit;align-self:center;margin-top:0}
+  body[data-skin="ios27a"] #page1 .nv-speed .mode{grid-area:mode;align-self:center;justify-self:start;margin-top:0}
+  body[data-skin="ios27a"] #page1 .nv-cell{padding:5px 10px}
+  body[data-skin="ios27a"] #page1 .nv-cell b{font-size:15px}
+  body[data-skin="ios27a"] #page1 .nv-cell.wide{grid-column:auto;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:2px;padding:5px 10px;border-left:1px solid var(--sep);border-top:0}
+  body[data-skin="ios27a"] #page1 .nv-cell.wide b{font-size:15px}
+
+  body[data-skin="ios27b"] #page1 .nv-main{
+    grid-template-columns:minmax(0,1fr) minmax(190px,240px);
+    grid-template-areas:'matrix foot';
+    align-content:center;padding:10px 14px;
+  }
+  body[data-skin="ios27b"] #page1 .nv-foot{align-self:center;border-top:0;border-left:1px solid var(--sep);padding:0 0 0 14px;margin:0;flex-direction:column;align-items:stretch;gap:6px}
+  body[data-skin="ios27b"] #page1 .nv-bat{flex-direction:column;align-items:stretch;gap:6px}
+  body[data-skin="ios27b"] #page1 .nv-bat em{order:2}
+  body[data-skin="ios27b"] #page1 .nv-cell{padding:5px 10px}
+  body[data-skin="ios27b"] #page1 .nv-cell b{font-size:15px}
+  body[data-skin="ios27b"] #page1 .nv-cell.wide{grid-column:auto;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:2px;padding:5px 10px;border-left:1px solid var(--sep);border-top:0}
+  body[data-skin="ios27b"] #page1 .nv-cell.wide b{font-size:15px}
+
+  body[data-skin="ios27c"] #page1 .nv-hud{grid-template-columns:272px minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+  body[data-skin="ios27c"] #page1 .nv-main{
+    grid-column:1;grid-row:1;align-self:end;grid-template-columns:minmax(0,1fr);
+    grid-template-areas:'speed' 'matrix' 'foot';
+    row-gap:8px;padding:12px;
+  }
+  body[data-skin="ios27c"] #page1 .nv-hud > .nv-wx{position:absolute;top:calc(var(--tbh,112px) + 8px);right:calc(12px + var(--sar));margin:0}
+  body[data-skin="ios27c"] #page1 .nv-num{font-size:44px}
+  body[data-skin="ios27c"] #page1 .nv-speed{display:grid;grid-template-columns:auto auto;grid-template-areas:'num num' 'unit mode';column-gap:8px;row-gap:4px;justify-content:start}
+  body[data-skin="ios27c"] #page1 .nv-num{grid-area:num}
+  body[data-skin="ios27c"] #page1 .nv-unit{grid-area:unit;align-self:center;margin-top:0}
+  body[data-skin="ios27c"] #page1 .nv-speed .mode{grid-area:mode;align-self:center;justify-self:start;margin-top:0}
+  body[data-skin="ios27c"] #page1 .nv-cell{padding:5px 10px}
+  body[data-skin="ios27c"] #page1 .nv-cell b{font-size:15px}
+  body[data-skin="ios27c"] #page1 .nv-cell.wide{grid-column:auto;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:2px;padding:5px 10px;border-left:1px solid var(--sep);border-top:1px solid var(--sep)}
+  body[data-skin="ios27c"] #page1 .nv-cell.wide b{font-size:15px}
+  body[data-skin="ios27c"] #map .amap-logo,body[data-skin="ios27c"] #map .amap-copyright{transform:translate(296px,0)}
+}
+:is(html.rot90,html.rot270) body[data-skin="ios27a"] #page1 .nv-main{
+  grid-template-columns:auto minmax(0,1fr) minmax(190px,240px);
+  grid-template-areas:'speed matrix foot' 'wx matrix foot';
+  align-content:center;padding:10px 14px;
+}
+:is(html.rot90,html.rot270) body[data-skin="ios27a"] #page1 .nv-foot{align-self:center;border-top:0;border-left:1px solid var(--sep);padding:0 0 0 14px;margin:0;flex-direction:column;align-items:stretch;gap:6px}
+:is(html.rot90,html.rot270) body[data-skin="ios27a"] #page1 .nv-bat{flex-direction:column;align-items:stretch;gap:6px}
+:is(html.rot90,html.rot270) body[data-skin="ios27a"] #page1 .nv-bat em{order:2}
+:is(html.rot90,html.rot270) body[data-skin="ios27a"] #page1 .nv-num{font-size:44px;grid-area:num}
+:is(html.rot90,html.rot270) body[data-skin="ios27a"] #page1 .nv-speed{display:grid;grid-template-columns:auto auto;grid-template-areas:'num num' 'unit mode';column-gap:8px;row-gap:4px;justify-content:start}
+:is(html.rot90,html.rot270) body[data-skin="ios27a"] #page1 .nv-unit{grid-area:unit;align-self:center;margin-top:0}
+:is(html.rot90,html.rot270) body[data-skin="ios27a"] #page1 .nv-speed .mode{grid-area:mode;align-self:center;justify-self:start;margin-top:0}
+:is(html.rot90,html.rot270) body[data-skin="ios27a"] #page1 .nv-cell{padding:5px 10px}
+:is(html.rot90,html.rot270) body[data-skin="ios27a"] #page1 .nv-cell b{font-size:15px}
+:is(html.rot90,html.rot270) body[data-skin="ios27a"] #page1 .nv-cell.wide{grid-column:auto;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:2px;padding:5px 10px;border-left:1px solid var(--sep);border-top:0}
+:is(html.rot90,html.rot270) body[data-skin="ios27a"] #page1 .nv-cell.wide b{font-size:15px}
+
+:is(html.rot90,html.rot270) body[data-skin="ios27b"] #page1 .nv-main{
+  grid-template-columns:minmax(0,1fr) minmax(190px,240px);
+  grid-template-areas:'matrix foot';
+  align-content:center;padding:10px 14px;
+}
+:is(html.rot90,html.rot270) body[data-skin="ios27b"] #page1 .nv-foot{align-self:center;border-top:0;border-left:1px solid var(--sep);padding:0 0 0 14px;margin:0;flex-direction:column;align-items:stretch;gap:6px}
+:is(html.rot90,html.rot270) body[data-skin="ios27b"] #page1 .nv-bat{flex-direction:column;align-items:stretch;gap:6px}
+:is(html.rot90,html.rot270) body[data-skin="ios27b"] #page1 .nv-bat em{order:2}
+:is(html.rot90,html.rot270) body[data-skin="ios27b"] #page1 .nv-cell{padding:5px 10px}
+:is(html.rot90,html.rot270) body[data-skin="ios27b"] #page1 .nv-cell b{font-size:15px}
+:is(html.rot90,html.rot270) body[data-skin="ios27b"] #page1 .nv-cell.wide{grid-column:auto;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:2px;padding:5px 10px;border-left:1px solid var(--sep);border-top:0}
+:is(html.rot90,html.rot270) body[data-skin="ios27b"] #page1 .nv-cell.wide b{font-size:15px}
+
+:is(html.rot90,html.rot270) body[data-skin="ios27c"] #page1 .nv-hud{grid-template-columns:272px minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+:is(html.rot90,html.rot270) body[data-skin="ios27c"] #page1 .nv-main{
+  grid-column:1;grid-row:1;align-self:end;grid-template-columns:minmax(0,1fr);
+  grid-template-areas:'speed' 'matrix' 'foot';
+  row-gap:8px;padding:12px;
+}
+:is(html.rot90,html.rot270) body[data-skin="ios27c"] #page1 .nv-hud > .nv-wx{position:absolute;top:calc(var(--tbh,112px) + 8px);right:calc(12px + var(--sar));margin:0}
+:is(html.rot90,html.rot270) body[data-skin="ios27c"] #page1 .nv-num{font-size:44px;grid-area:num}
+:is(html.rot90,html.rot270) body[data-skin="ios27c"] #page1 .nv-speed{display:grid;grid-template-columns:auto auto;grid-template-areas:'num num' 'unit mode';column-gap:8px;row-gap:4px;justify-content:start}
+:is(html.rot90,html.rot270) body[data-skin="ios27c"] #page1 .nv-unit{grid-area:unit;align-self:center;margin-top:0}
+:is(html.rot90,html.rot270) body[data-skin="ios27c"] #page1 .nv-speed .mode{grid-area:mode;align-self:center;justify-self:start;margin-top:0}
+:is(html.rot90,html.rot270) body[data-skin="ios27c"] #page1 .nv-cell{padding:5px 10px}
+:is(html.rot90,html.rot270) body[data-skin="ios27c"] #page1 .nv-cell b{font-size:15px}
+:is(html.rot90,html.rot270) body[data-skin="ios27c"] #page1 .nv-cell.wide{grid-column:auto;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:2px;padding:5px 10px;border-left:1px solid var(--sep);border-top:1px solid var(--sep)}
+:is(html.rot90,html.rot270) body[data-skin="ios27c"] #page1 .nv-cell.wide b{font-size:15px}
+:is(html.rot90,html.rot270) body[data-skin="ios27c"] #map .amap-logo,:is(html.rot90,html.rot270) body[data-skin="ios27c"] #map .amap-copyright{transform:translate(296px,0)}
+
+/* ---------- 第二页：内容层 —— 分组列表材质，不是玻璃 ---------- */
+body[data-skin^="ios27"] .stage.page2{
+  background:var(--mat-bg);grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;
+  padding:calc(var(--tbh,112px) + 8px) calc(16px + var(--sar)) calc(40px + var(--barh,0px) + var(--sab)) calc(16px + var(--sal));
+}
+body[data-skin^="ios27"] .stage .p2card{
+  background:var(--mat);border:0;border-radius:var(--r-card);box-shadow:none;
+  -webkit-backdrop-filter:none;backdrop-filter:none;padding:14px 16px;gap:10px;
+}
+body[data-skin^="ios27"] .p2tools{grid-column:1/-1}
+body[data-skin^="ios27"] .p2head b{font-size:17px;font-weight:600;letter-spacing:0;color:var(--lbl)}
+body[data-skin^="ios27"] .p2head small{font-size:13px;color:var(--lbl2)}
+body[data-skin^="ios27"] .p2body{font-size:15px}
+body[data-skin^="ios27"] .kv{gap:0}
+body[data-skin^="ios27"] .kv dt,body[data-skin^="ios27"] .kv dd{
+  min-height:44px;display:flex;align-items:center;padding:0;border-bottom:1px solid var(--sep);
+}
+body[data-skin^="ios27"] .kv dt{font-size:15px;color:var(--lbl2)}
+body[data-skin^="ios27"] .kv dd{font-family:var(--num);font-weight:600;font-size:15px;color:var(--lbl);font-variant-numeric:tabular-nums;justify-content:flex-end;text-align:right}
+body[data-skin^="ios27"] .vehbtn{background:none;border:0;border-radius:var(--r-in);padding:0 12px;min-height:44px;font-size:15px;box-shadow:none}
+body[data-skin^="ios27"] .vehbtn.sel{background:var(--fill);border-color:transparent;box-shadow:none;color:var(--lbl)}
+body[data-skin^="ios27"] .tripstat{gap:8px;margin-bottom:8px}
+body[data-skin^="ios27"] .tripstat div{background:var(--fill);border:0;border-radius:var(--r-in);padding:8px 10px}
+body[data-skin^="ios27"] .tripstat i{color:var(--lbl2);letter-spacing:0;font-size:11px}
+body[data-skin^="ios27"] .tripstat b{font-size:17px;font-weight:600}
+body[data-skin^="ios27"] .triprow{padding:10px 0;border-bottom-color:var(--sep);font-size:13px}
+body[data-skin^="ios27"] .tripbtn{min-height:44px}
+body[data-skin^="ios27"] .triprow.head{color:var(--lbl2);border-bottom-color:var(--sep)}
+body[data-skin^="ios27"] .tripdetail{border-bottom-color:var(--sep)}
+body[data-skin^="ios27"] .tripdetail img,body[data-skin^="ios27"] .tripdetail .nothumb{border-radius:var(--r-in)}
+body[data-skin^="ios27"] .flagrow{border-bottom-color:var(--sep)}
+body[data-skin^="ios27"] .hbtn{
+  background:var(--fill);border:0;border-radius:999px;box-shadow:none;
+  -webkit-backdrop-filter:none;backdrop-filter:none;font-size:15px;min-height:44px;padding:0 18px;
+}
+body[data-skin^="ios27"] .hbtn:hover{border-color:transparent;box-shadow:none;background:var(--fill2)}
+body[data-skin^="ios27"] .hbtn.on{background:rgba(48,209,88,.18);border-color:transparent;color:#5ee07f}
+body[data-skin^="ios27"] .bigbtn{background:var(--fill);border:0;border-radius:var(--r-in);min-height:44px}
+body[data-skin^="ios27"] #resetBtn{background:var(--fill);border:0;color:var(--lbl);min-height:44px}
+body[data-skin^="ios27"] input[type=range]::-webkit-slider-runnable-track{background:var(--fill2)}
+body[data-skin^="ios27"] input[type=range]::-webkit-slider-thumb{border-color:#fff;box-shadow:none}
+body[data-skin^="ios27"] input[type=range]::-moz-range-track{background:var(--fill2)}
+body[data-skin^="ios27"] input[type=range]::-moz-range-thumb{border-color:#fff}
+body[data-skin^="ios27"] .wallpanel{background:rgba(28,28,30,.96);border:1px solid var(--gl-edge);border-radius:var(--r-card)}
+body[data-skin^="ios27"] .wpsw{border-radius:var(--r-in)}
+@media (orientation:portrait),(max-width:620px){
+  html:not(.rot90):not(.rot270) body[data-skin^="ios27"] .stage.page2{grid-template-columns:minmax(0,1fr)}
+}
+
+/* ---------- 控制台：功能层玻璃面板，控件一律 44pt ---------- */
+body[data-skin^="ios27"] #bar{padding:12px 14px;gap:10px;max-height:min(70%,560px)}
+body[data-skin^="ios27"].hidebar #bar{padding:6px;border-radius:999px}
+body[data-skin^="ios27"] .barmin{background:var(--fill);border:0;border-radius:999px;width:44px;height:44px}
+body[data-skin^="ios27"] .seg{gap:2px;padding:2px;border-radius:999px;background:var(--fill)}
+body[data-skin^="ios27"] .seg button{background:none;border:0;border-radius:999px;min-height:44px;padding:0 14px;color:var(--lbl2);font-size:13px}
+body[data-skin^="ios27"] .seg button:hover{color:var(--lbl)}
+body[data-skin^="ios27"] .seg button.sel{background:var(--fill2);border-color:transparent;color:var(--lbl);box-shadow:none}
+body[data-skin^="ios27"] .seg button.sel[data-src=gps]{background:rgba(48,209,88,.3)}
+body[data-skin^="ios27"] select,body[data-skin^="ios27"] input[type=text]{
+  background:var(--fill);border:1px solid var(--sep);border-radius:var(--r-in);min-height:44px;padding:0 12px;font-size:13px;
+}
+body[data-skin^="ios27"] input[type=range]{height:44px}
+body[data-skin^="ios27"] .glab{font-size:11px;letter-spacing:0;color:var(--lbl2)}
+body[data-skin^="ios27"] #homeGrp,body[data-skin="nova"] #glassGrp{display:none}
+body[data-skin^="ios27"] #toast{padding:12px 22px}
+body[data-skin^="ios27"] #verTag{font-family:var(--num);color:var(--lbl3)}
 </style>
 <script>
 try{
@@ -1234,13 +1624,14 @@ try{
 <body class="hidebar" data-home="ring">
 <script>
 /* 皮肤要在首帧就定下来，否则会先闪一下原版再切成新版 */
-try{document.body.dataset.skin=localStorage.getItem('ytdash.skin')==='base'?'base':'nova';}catch(e){document.body.dataset.skin='nova';}
+try{const k=localStorage.getItem('ytdash.skin');document.body.dataset.skin=/^ios27[abc]$/.test(k||'')?k:'nova';}catch(e){document.body.dataset.skin='nova';}
+try{const g=localStorage.getItem('ytdash.glass');if(g==='clear'||g==='tint')document.body.dataset.glass=g;}catch(e){}
 document.body.dataset.page='1';
 </script>
 
 <div class="topbar">
   <div class="tleft">
-    <div class="vstat" id="vstat" hidden>
+    <div class="vstat cap" id="vstat" hidden>
       <span class="vs" id="vsChg" data-on="0" title="充电"><svg viewBox="0 0 24 24"><path d="M13.5 2 5 13.5h5.5L9 22l9.5-12H13z"/></svg></span>
       <span class="vs" id="vsAcc" data-on="0" title="通电"><svg viewBox="0 0 24 24" class="ln"><path d="M12 3v8"/><path d="M7.05 6.05a7 7 0 1 0 9.9 0"/></svg></span>
       <span class="vs" id="vsLock" data-on="0" title="锁车"><svg viewBox="0 0 24 24"><path d="M7 10V8a5 5 0 0 1 10 0v2h1.5A1.5 1.5 0 0 1 20 11.5v8A1.5 1.5 0 0 1 18.5 21h-13A1.5 1.5 0 0 1 4 19.5v-8A1.5 1.5 0 0 1 5.5 10zm2 0h6V8a3 3 0 0 0-6 0z"/></svg></span>
@@ -1248,16 +1639,18 @@ document.body.dataset.page='1';
     </div>
   </div>
   <div class="tblock">
-    <div class="clock" id="clock">--:--</div>
-    <div class="date" id="dateline">-- 周-</div>
-    <div class="pagedots" id="pageDots">
+    <span class="tbinfo cap">
+      <div class="clock" id="clock">--:--</div>
+      <div class="date" id="dateline">-- 周-</div>
+    </span>
+    <div class="pagedots cap" id="pageDots">
       <button data-p="1" class="sel" title="第 1 页：仪表"><i>仪表</i></button>
       <button data-p="2" title="第 2 页：车辆信息"><i>车辆</i></button>
     </div>
     <span class="rothint">↻ 横屏体验更佳</span>
   </div>
   <div class="sigs">
-    <span class="siggrp veh" id="vehSigs" title="车辆上报的信号" hidden>
+    <span class="siggrp veh cap" id="vehSigs" title="车辆上报的信号" hidden>
       <em title="车辆"><svg viewBox="0 0 24 24"><path d="M5 17v-4.2c0-.5.2-.9.6-1.2l1.3-3.3c.4-1 1.3-1.6 2.4-1.6h5.4c1.1 0 2 .6 2.4 1.6l1.3 3.3c.4.3.6.7.6 1.2V17"/><path d="M3.4 17h2.5M10.1 17h3.8M18.1 17h2.5"/><circle cx="8" cy="17" r="2.1"/><circle cx="16" cy="17" r="2.1"/></svg></em>
       <span class="sig off" id="vehGpsSig" title="车辆 GPS" hidden>
         <svg viewBox="0 0 24 24"><path d="M20.6 3.4 3.9 10.5c-.9.35-.9 1.6.05 1.75l6.4 1.5 1.5 6.4c.15.95 1.4.95 1.75.05z"/></svg>
@@ -1266,7 +1659,7 @@ document.body.dataset.page='1';
         <svg viewBox="0 0 24 24" class="ln"><path d="M4.5 19v-3.2M9.5 19v-7M14.5 19V8.4M19.5 19V5"/></svg>
       </span>
     </span>
-    <span class="siggrp dev" id="devSigs" title="手机自身的信号">
+    <span class="siggrp dev cap" id="devSigs" title="手机自身的信号">
       <em title="iPhone"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.8"/><path d="M10.4 5.7h3.2M10.9 18.3h2.2"/></svg></em>
       <span class="sig off" id="posSig" title="定位">
         <svg viewBox="0 0 24 24" class="ln"><circle cx="12" cy="12" r="5.2"/><path d="M12 2.5v3.2M12 18.3v3.2M2.5 12h3.2M18.3 12h3.2"/></svg>
@@ -1444,19 +1837,6 @@ document.body.dataset.page='1';
             <small id="wxSub"></small>
           </div>
         </div>
-        <div class="nv-rail">
-          <div class="nv-rail-track">
-            <i id="spdBar" data-v="h"></i>
-            <b style="bottom:20.83%"></b>
-            <b style="bottom:45.83%"></b>
-          </div>
-          <div class="nv-rail-scale">
-            <span style="bottom:100%" id="segT3">120</span>
-            <span style="bottom:45.83%" id="segT2">55</span>
-            <span style="bottom:20.83%" id="segT1">25</span>
-            <span style="bottom:0">0</span>
-          </div>
-        </div>
         <div class="nv-matrix">
           <div class="nv-grp">
             <div class="nv-cell"><i>里程</i><b><span id="tripVal">0.0</span><small id="tripUnit">km</small></b></div>
@@ -1593,7 +1973,17 @@ document.body.dataset.page='1';
       <span class="glab">界面</span>
       <div class="seg" id="skinSeg">
         <button data-k="nova" class="sel">新版</button>
-        <button data-k="base">原版</button>
+        <button data-k="ios27a">A 标准</button>
+        <button data-k="ios27b">B 灵动岛</button>
+        <button data-k="ios27c">C 检查器</button>
+      </div>
+    </div>
+    <div class="grp" id="glassGrp">
+      <span class="glab">材质</span>
+      <div class="seg" id="glassSeg">
+        <button data-g="clear">通透</button>
+        <button data-g="std" class="sel">镜面</button>
+        <button data-g="tint">实色</button>
       </div>
     </div>
     <div class="grp">
@@ -1661,7 +2051,7 @@ const CLOUD_KEY='';
 const CLOUD_COORD='gcj';
 
 /* ====== 版本号：每次发布页面时递增，左下角常驻显示 ====== */
-const VERSION='2.27';
+const VERSION='2.31';
 
 const $ = id => document.getElementById(id);
 $('verTag').textContent='v'+VERSION;
@@ -1816,7 +2206,7 @@ function navToVehicle(){
 /* 点地图拉起高德导航 APP。
    车速牌 / 遥测条 / 天气牌盖在地图上且是 pointer-events:none，点击会穿透到下面的地图，
    所以再按坐标判一次：落在卡片上不算点地图。 */
-const MAP_CARDS='#page1 .ringwrap,#page1 .tele,#wx,#page1 .evodock,#page1 .nv-main,#page1 .nv-foot';
+const MAP_CARDS='#page1 .ringwrap,#page1 .tele,#wx,#page1 .evodock,#page1 .nv-main,#page1 .nv-foot,.topbar .cap,#page1 .nv-island';
 function overMapCard(x,y){
   return [...document.querySelectorAll(MAP_CARDS)].some(el=>{
     const b=el.getBoundingClientRect();
@@ -1859,11 +2249,14 @@ function bikeSVG(deg){
 }
 const rotateBike=(el,deg)=>{const s=el&&el.querySelector('svg');if(s)s.style.transform=`rotate(${deg.toFixed(1)}deg)`;};
 const ll=g=>[g[1],g[0]];   // 高德 SDK 使用 [经度, 纬度]
-/* 新版界面：仪表压在顶部/左上角，把「我的位置」放到右侧空出来的地方，别被仪表挡住 */
+/* 新版 / iOS 27：仪表压在底部或左上角，把「我的位置」放到空出来的地方，别被仪表挡住 */
 function focusPt(){
-  if(document.body.dataset.skin!=='nova')return null;
+  const sk=document.body.dataset.skin;
+  if(sk!=='nova'&&!/^ios27/.test(sk))return null;
   const el=$('map'),w=el.offsetWidth,h=el.offsetHeight;
   if(!w||!h)return null;
+  if(sk==='ios27c')return w>h?{x:w*0.74,y:h*0.46}:{x:w*0.68,y:h*0.4};
+  if(/^ios27/.test(sk))return w>h?{x:w*0.72,y:h*0.42}:{x:w*0.7,y:h*0.4};
   return w>h?{x:w*0.76,y:h*0.5}:{x:w*0.7,y:h*0.6};
 }
 function recenter(){if(eng&&state.pos)eng.setPos(gcj(state.pos),state.heading);}
@@ -2019,6 +2412,7 @@ function drawFallback(){
 function syncEngine(){
   if(!eng)return;
   $('engChip').textContent=eng.label;
+  document.documentElement.dataset.map=state.mapStyle;
   eng.setStyle(state.mapStyle);
   if(state.pos)eng.setPos(gcj(state.pos),state.heading);
   if(state.source==='gps'&&state.gps.fix)eng.setAcc(gcj(state.gps.fix),state.gps.acc||20);
@@ -2151,6 +2545,7 @@ $('unitSeg').addEventListener('click',e=>{
 $('styleSeg').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   state.mapStyle=b.dataset.s;
+  document.documentElement.dataset.map=state.mapStyle;
   document.querySelectorAll('#styleSeg button').forEach(x=>x.classList.toggle('sel',x===b));
   if(eng)eng.setStyle(state.mapStyle);
 });
@@ -2178,6 +2573,7 @@ const applyRot=()=>{
   syncBarH();
   barPlace();
   syncEdge();
+  syncGlass();
   setTimeout(()=>{if(eng){eng.resize();recenter();}},120);
 };
 const setRot=d=>{if(d===rotDeg)return;rotDeg=d;applyRot();};
@@ -2810,7 +3206,8 @@ document.addEventListener('touchend',e=>{
 let htT=0,htX=0,htY=0,htOk=false,htLast=0;
 const HOME_BLOCK='#miniWrap,#wx,#bar,.dock,.wallpanel,button,input,select,textarea,a';
 function homeCycle(){
-  if(document.body.dataset.skin==='nova')return;   /* 新版只有一套首页 */
+  const sk=document.body.dataset.skin;
+  if(sk==='nova'||/^ios27/.test(sk))return;   /* 新版 / iOS 27 只有一套首页 */
   if(Date.now()-htLast<500)return;
   htLast=Date.now();
   const i=HOMES.indexOf(document.body.dataset.home);
@@ -3133,13 +3530,22 @@ function barPlace(){
   const {w,h}=barBox();
   if(p&&typeof p.x==='number'&&typeof p.y==='number'){b.style.left=p.x+'px';b.style.top=p.y+'px';}
   else{
-    /* 第一次：贴右下角、让开底部导航；全景 HUD 没有底部导航，改成让开仪表坞，别压住数据 */
-    const evoDock=document.querySelector('#page1 .evodock,#page1 .nv-foot');
+    /* 第一次：贴右下角、让开底部导航；全景 HUD 没有底部导航，改成让开仪表坞，别压住数据。
+       玻璃皮肤里整块仪表坞都在底部 */
+    const sk=document.body.dataset.skin||'';
+    const land=window.innerWidth>window.innerHeight||document.documentElement.classList.contains('rot90')||document.documentElement.classList.contains('rot270');
+    const glassDock=/^ios27/.test(sk)&&!(sk==='ios27c'&&land)?document.querySelector('#page1 .nv-main'):null;
+    const evoDock=glassDock||document.querySelector('#page1 .evodock,#page1 .nv-foot');
     const dockh=evoDock?evoDock.offsetHeight:(parseFloat(getComputedStyle(document.body).getPropertyValue('--dockh'))||0);
     b.style.left=Math.max(6,w-b.offsetWidth-10)+'px';
     b.style.top=Math.max(6,h-b.offsetHeight-dockh-36)+'px';
   }
   clampBar();
+}
+/* 仪表坞是数据到了之后才撑开的，刚换骨架时量到的偏矮；没人拖过就过一会儿再摆一次 */
+function barRePlace(){
+  const again=()=>{try{if(!localStorage.getItem(BAR_POS_STORE)&&!$('bar').classList.contains('drag'))barPlace();}catch(e){}};
+  again();setTimeout(again,700);setTimeout(again,2000);
 }
 function toggleBar(force){
   const b=$('bar');
@@ -3478,8 +3884,8 @@ function ringSync(){
 
 /* ---------- 座舱版：分段速度带 ---------- */
 function cockpitRender(){
-  const nova=document.body.dataset.skin==='nova';
-  if(!nova&&document.body.dataset.home!=='cockpit')return;
+  const sk=document.body.dataset.skin;
+  if(sk!=='nova'&&!/^ios27/.test(sk)&&document.body.dataset.home!=='cockpit')return;
   const k=Math.max(0,Math.min(1,state.speed/120));
   const f=$('segFill');
   if(f)f.style.clipPath='inset(0 '+((1-k)*100).toFixed(1)+'% 0 0)';
@@ -3529,10 +3935,13 @@ let skelNew=null,mounted='';
 /* 地图卡只有一个实例，切换样式时把它挪进当前骨架 */
 function mountHome(v){
   const p1=$('page1'),map=$('miniWrap');
-  const want=document.body.dataset.skin==='nova'?'nova':(v==='classic'||v==='evo'?v:'base');
+  const sk=document.body.dataset.skin;
+  const glass=/^ios27/.test(sk);
+  const want=(sk==='nova'||glass)?'nova':(v==='classic'||v==='evo'?v:'base');
+  const key=want+(glass?':'+sk:'');
   if(!skelNew)skelNew=[...p1.children].filter(n=>n!==map);
-  if(want===mounted)return;
-  mounted=want;
+  if(key===mounted)return;
+  mounted=key;
   [...p1.children].forEach(n=>{if(n!==map)n.remove();});
   if(want==='base'){
     skelNew.forEach(n=>p1.appendChild(n));
@@ -3540,11 +3949,37 @@ function mountHome(v){
     if(tele)p1.insertBefore(map,tele);else p1.appendChild(map);
   }else{
     p1.appendChild($(want==='nova'?'tplNova':want==='evo'?'tplEvo':'tplClassic').content.cloneNode(true));
-    if(want==='nova')p1.querySelector('.nv-map').appendChild(map);
+    if(want==='nova'){
+      p1.querySelector('.nv-map').appendChild(map);
+      if(glass)glassArrange(p1,sk);
+    }
     else if(want==='evo')p1.querySelector('.evo').insertBefore(map,p1.querySelector('.evodock'));
     else p1.querySelector('.col-right').appendChild(map);
   }
   curMode=null;wxKey='';
+}
+/* 玻璃皮肤共用一套骨架，但要拼成一条玻璃：电量条收进仪表里；
+   B 版把车速和天气提到顶部当岛，C 版横屏/旋转时把天气挪到地图右上角，给侧栏腾地方 */
+function glassArrange(p1,sk){
+  const hud=p1.querySelector('.nv-hud'),main=p1.querySelector('.nv-main'),foot=p1.querySelector('.nv-foot'),spd=p1.querySelector('.nv-speed'),wx=p1.querySelector('.nv-wx');
+  if(!hud||!main)return;
+  if(foot&&foot.parentElement!==main)main.appendChild(foot);
+  const isB=sk==='ios27b';
+  const side=sk==='ios27c'&&(window.innerWidth>window.innerHeight||document.documentElement.classList.contains('rot90')||document.documentElement.classList.contains('rot270'));
+  if(spd){
+    spd.classList.toggle('nv-island',isB);
+    if(isB){if(spd.parentElement!==hud)hud.insertBefore(spd,main);}
+    else if(spd.parentElement!==main)main.insertBefore(spd,main.firstChild);
+  }
+  if(wx&&spd){
+    if(isB){if(wx.parentElement!==spd)spd.appendChild(wx);}
+    else if(side){if(wx.parentElement!==hud)hud.appendChild(wx);}
+    else if(wx.parentElement!==main)main.insertBefore(wx,spd.nextSibling);
+  }
+}
+function syncGlass(){
+  const sk=document.body.dataset.skin||'';
+  if(/^ios27/.test(sk))glassArrange($('page1'),sk);
 }
 function setHome(h,save){
   const v=HOMES.indexOf(h)<0?'ring':h;
@@ -3553,7 +3988,7 @@ function setHome(h,save){
   document.querySelectorAll('#homeSeg button').forEach(b=>b.classList.toggle('sel',b.dataset.h===v));
   if(save!==false){try{localStorage.setItem(HOME_STORE,v);}catch(e){}}
   /* 控制台还没被拖过：换首页后重新摆一次，免得悬浮球压住新首页的数据 */
-  try{if(!localStorage.getItem(BAR_POS_STORE))barPlace();}catch(e){}
+  try{if(!localStorage.getItem(BAR_POS_STORE))barRePlace();}catch(e){}
   setTimeout(()=>{ringSync();if(eng)eng.resize();},150);
 }
 $('homeSeg').addEventListener('click',e=>{
@@ -3611,25 +4046,46 @@ function syncEdge(){
   });
 }
 window.addEventListener('resize',syncEdge);
-/* ---------- 皮肤切换：新版/ 原版；新版换的是首页骨架，原版整套样式不动 ---------- */
+/* ---------- 皮肤切换：新版/ iOS 27 的 A、B、C 三版；玻璃档位单独存 ---------- */
 const SKIN_STORE='ytdash.skin';
-const SKINS=['nova','base'];
+const GLASS_STORE='ytdash.glass';
+const SKINS=['nova','ios27a','ios27b','ios27c'];
+const GLASSES=['clear','std','tint'];
 function setSkin(k,save){
   const v=SKINS.indexOf(k)<0?'nova':k;
-  if(v==='base')delete document.body.dataset.skin;else document.body.dataset.skin=v;
+  document.body.dataset.skin=v;
   document.querySelectorAll('#skinSeg button').forEach(b=>b.classList.toggle('sel',b.dataset.k===v));
   if(save!==false){try{localStorage.setItem(SKIN_STORE,v);}catch(e){}}
   mountHome(document.body.dataset.home);
   syncEdge();
+  syncTopH();
   if(save!==false){updateDOM();setTimeout(()=>{if(eng){eng.resize();recenter();}},150);}
   /* 骨架换了高度，控制台没被拖过就重新摆一次，别压住底部的电量条 */
-  try{if(!localStorage.getItem(BAR_POS_STORE))barPlace();}catch(e){}
+  try{if(!localStorage.getItem(BAR_POS_STORE))barRePlace();}catch(e){}
+}
+function setGlass(g,save){
+  const v=GLASSES.indexOf(g)<0?'std':g;
+  if(v==='std')delete document.body.dataset.glass;else document.body.dataset.glass=v;
+  document.querySelectorAll('#glassSeg button').forEach(b=>b.classList.toggle('sel',b.dataset.g===v));
+  if(save!==false){try{localStorage.setItem(GLASS_STORE,v);}catch(e){}}
 }
 $('skinSeg').addEventListener('click',e=>{
   const b=e.target.closest('button[data-k]');
   if(b)setSkin(b.dataset.k);
 });
+$('glassSeg').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-g]');
+  if(b)setGlass(b.dataset.g);
+});
+/* 顶栏是浮在地图上的，首页和第二页都要按它的实际高度留出位置 */
+function syncTopH(){
+  const t=document.querySelector('.topbar');
+  if(t)document.documentElement.style.setProperty('--tbh',t.offsetHeight+'px');
+}
+try{new ResizeObserver(syncTopH).observe(document.querySelector('.topbar'));}catch(e){}
+window.addEventListener('resize',syncGlass);
 try{setSkin(localStorage.getItem(SKIN_STORE)||'nova',false);}catch(e){setSkin('nova',false);}
+try{setGlass(localStorage.getItem(GLASS_STORE)||'std',false);}catch(e){setGlass('std',false);}
 /* ---------- 启动 ---------- */
 applyWall(document.documentElement.dataset.wall||'neon');
 syncBarH();

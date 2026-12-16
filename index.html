@@ -1134,10 +1134,6 @@ body[data-skin^="ios27"] .sig svg{width:20px;height:20px}
   html:not(.rot90):not(.rot270) body[data-skin^="ios27"] .sig svg{width:18px;height:18px}
   html:not(.rot90):not(.rot270) body[data-skin^="ios27"] #devSigs{margin-left:auto}
 }
-/* 系统状态栏可见时：时间、蜂窝、Wi-Fi、电池交给系统状态栏，
-   页面不再画时钟和手机信号；云端在线状态在底部仪表坞「更新」那行已有 */
-html[data-sb="1"] body[data-skin^="ios27"] .clock,
-html[data-sb="1"] body[data-skin^="ios27"] #devSigs{display:none}
 :is(html.rot90,html.rot270) body[data-skin^="ios27"] .topbar{
   padding-left:max(44px,calc(12px + var(--sal)));padding-right:max(44px,calc(12px + var(--sar)));
 }
@@ -1336,7 +1332,6 @@ try{
 <body class="hidebar" data-home="ring" data-skin="ios27a">
 <script>
 try{const g=localStorage.getItem('ytdash.glass');if(g==='clear'||g==='tint')document.body.dataset.glass=g;}catch(e){}
-try{if(localStorage.getItem('ytdash.statusbar')==='1')document.documentElement.dataset.sb='1';}catch(e){}
 document.body.dataset.page='1';
 </script>
 

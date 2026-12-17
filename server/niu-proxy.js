@@ -6,6 +6,8 @@
    零依赖，Node 18+：node server/niu-proxy.js   配置见 server/config.json */
 
 const http = require('http');
+const https = require('https');
+const tls = require('tls');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
@@ -44,10 +46,22 @@ function loadConfig() {
     loginPath: env('NIU_LOGIN_PATH', file.loginPath || '/v3/api/oauth2/token'),
     apiBase: env('NIU_API_BASE', file.apiBase || 'https://app-api.niu.com'),
     appId: env('NIU_APP_ID', file.appId || APP_ID),
-    userAgent: env('NIU_UA', file.userAgent || APP_UA)
+    userAgent: env('NIU_UA', file.userAgent || APP_UA),
+    releaseUser: env('RELEASE_USER', file.releaseUser || ''),
+    releasePass: env('RELEASE_PASS', file.releasePass || ''),
+    releasePort: Number(env('RELEASE_PORT', file.releasePort || 80)),
+    /* 经 nginx 反代时：发布页只监听本机，TLS 与跳转由 nginx 负责 */
+    releaseHost: env('RELEASE_HOST', file.releaseHost || host),
+    behindProxy: flag(env('BEHIND_PROXY', file.behindProxy)),
+    httpsPort: Number(env('HTTPS_PORT', file.httpsPort || 443)),
+    certDir: env('CERT_DIR', file.certDir || path.join(ROOT, 'ssl')),
+    acmeDir: env('ACME_DIR', file.acmeDir || path.join(ROOT, 'acme'))
   };
 }
 const cfg = loadConfig();
+const REL_DIR = path.join(ROOT, 'release');
+/* 下载页登录 cookie 的值由账号密码派生：服务重启后已登录的浏览器不用重新登录 */
+const REL_TOKEN = crypto.createHash('sha256').update('qiji-release:' + cfg.releaseUser + ':' + cfg.releasePass).digest('hex');
 
 class HttpError extends Error {
   constructor(code, msg) { super(msg); this.code = code; }
@@ -394,6 +408,46 @@ function keyMatches(given) {
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
+function sameStr(a, b) {
+  const x = Buffer.from(String(a === null || a === undefined ? '' : a));
+  const y = Buffer.from(String(b === null || b === undefined ? '' : b));
+  return x.length === y.length && crypto.timingSafeEqual(x, y);
+}
+function parseCookies(req) {
+  const out = {};
+  String(req.headers.cookie || '').split(';').forEach(p => {
+    const i = p.indexOf('=');
+    if (i > 0) out[p.slice(0, i).trim()] = p.slice(i + 1).trim();
+  });
+  return out;
+}
+function releaseAuthed(req) {
+  return sameStr(parseCookies(req).qj_rel, REL_TOKEN);
+}
+function readBody(req, limit) {
+  return new Promise((resolve, reject) => {
+    let size = 0; const chunks = [];
+    req.on('data', c => {
+      size += c.length;
+      if (size > limit) { reject(new HttpError(413, '请求体过大')); req.destroy(); return; }
+      chunks.push(c);
+    });
+    req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
+    req.on('error', reject);
+  });
+}
+async function serveReleaseLogin(req, res, code, err) {
+  let html = '';
+  try { html = await fs.promises.readFile(path.join(REL_DIR, 'login.html'), 'utf8'); } catch (e) { html = '<!doctype html><meta charset="utf-8"><p>登录</p><!--ERR-->'; }
+  html = html.replace('<!--ERR-->', err ? '<p class="err">' + err + '</p>' : '');
+  res.writeHead(code, {
+    'Content-Type': 'text/html; charset=utf-8',
+    'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0',
+    'Content-Length': Buffer.byteLength(html)
+  });
+  res.end(req.method === 'HEAD' ? undefined : html);
+}
+
 function authorized(req, u) {
   if (!cfg.apiKey) return true;
   const h = req.headers['x-api-key'] || String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
@@ -512,6 +566,122 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
+/* ---------- SSL 证书：acme.sh 续签后把新证书写到 cfg.certDir，这里自动热加载，不用重启进程 ---------- */
+const ssl = { ctx: null, mtime: 0, server: null };
+const certFile = () => path.join(cfg.certDir, 'fullchain.pem');
+const keyFile = () => path.join(cfg.certDir, 'privkey.pem');
+function loadCert() {
+  try {
+    const mtime = Math.max(fs.statSync(certFile()).mtimeMs, fs.statSync(keyFile()).mtimeMs);
+    if (!ssl.ctx || ssl.mtime !== mtime) {
+      ssl.ctx = tls.createSecureContext({ key: fs.readFileSync(keyFile()), cert: fs.readFileSync(certFile()) });
+      ssl.mtime = mtime;
+    }
+    return ssl.ctx;
+  } catch (e) { return null; }
+}
+function ensureHttps() {
+  if (cfg.behindProxy || ssl.server || !loadCert()) return;
+  const opts = { SNICallback: (name, cb) => { const c = loadCert(); return c ? cb(null, c) : cb(new Error('certificate not ready')); } };
+  try { opts.key = fs.readFileSync(keyFile()); opts.cert = fs.readFileSync(certFile()); } catch (e) { return; }
+  const s = https.createServer(opts, (req, res) => handleRelease(req, res, true));
+  ssl.server = s;
+  s.on('tlsClientError', () => {});
+  s.on('error', e => { ssl.server = null; console.error(`[niu-proxy] HTTPS 端口 ${cfg.httpsPort} 监听失败：${e.message}`); });
+  s.listen(cfg.httpsPort, cfg.host, () => console.log(`[niu-proxy] 发布页 HTTPS https://${cfg.host}:${cfg.httpsPort}/release/`));
+}
+
+/* 端口 80 / 443：只放发布下载页。
+   程序云端留在 cfg.port；8787 不再提供 /release/。
+   证书就位后 80 自动 301 到 443；/.well-known/acme-challenge/ 始终走明文 80 供续签验证 */
+function acmeChallenge(req, res, u) {
+  const prefix = '/.well-known/acme-challenge/';
+  if (!u.pathname.startsWith(prefix)) return false;
+  const tok = u.pathname.slice(prefix.length);
+  if (!/^[\w.-]+$/.test(tok)) { sendJson(res, 404, { ok: false, error: '未找到' }); return true; }
+  fs.promises.readFile(path.join(cfg.acmeDir, '.well-known', 'acme-challenge', tok))
+    .then(buf => {
+      res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Content-Length': buf.length, 'Cache-Control': 'no-store' });
+      res.end(req.method === 'HEAD' ? undefined : buf);
+    })
+    .catch(() => sendJson(res, 404, { ok: false, error: '未找到' }));
+  return true;
+}
+async function handleRelease(req, res, secure) {
+  const u = new URL(req.url, 'http://localhost');
+  if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return; }
+  try {
+    const isRead = req.method === 'GET' || req.method === 'HEAD';
+    if (isRead && acmeChallenge(req, res, u)) return;
+    /* 经 nginx 反代时 TLS 在 nginx 终止：按 X-Forwarded-Proto 判断是否 HTTPS，80→443 跳转也由 nginx 做 */
+    if (cfg.behindProxy && String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim() === 'https') secure = true;
+    if (!secure && !cfg.behindProxy && loadCert()) {
+      ensureHttps();
+      const host = String(req.headers.host || '').replace(/:\d+$/, '').replace(/[^\w.:-]/g, '');
+      const portPart = cfg.httpsPort === 443 ? '' : ':' + cfg.httpsPort;
+      res.writeHead(301, { Location: 'https://' + host + portPart + req.url, 'Cache-Control': 'no-store' });
+      return res.end();
+    }
+    const sendStatic = (buf, headers) => {
+      res.writeHead(200, Object.assign({ 'Content-Length': buf.length }, headers));
+      return res.end(req.method === 'HEAD' ? undefined : buf);
+    };
+    if (u.pathname === '/' || u.pathname === '/release') { res.writeHead(302, { Location: '/release/', 'Cache-Control': 'no-store' }); return res.end(); }
+    if (isRead && u.pathname === '/favicon.ico') { res.writeHead(204); return res.end(); }
+    if (isRead && u.pathname === '/icon.png') {
+      const buf = await fs.promises.readFile(path.join(ROOT, 'icon.png'));
+      return sendStatic(buf, { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400' });
+    }
+    if (u.pathname === '/release/login') {
+      if (req.method !== 'POST') { res.writeHead(303, { Location: '/release/', 'Cache-Control': 'no-store' }); return res.end(); }
+      const form = new URLSearchParams(await readBody(req, 4096));
+      if (!(sameStr(form.get('user'), cfg.releaseUser) && sameStr(form.get('pass'), cfg.releasePass))) {
+        return serveReleaseLogin(req, res, 401, '账号或密码不正确');
+      }
+      res.writeHead(303, {
+        'Set-Cookie': 'qj_rel=' + REL_TOKEN + '; Path=/release; Max-Age=604800; HttpOnly; SameSite=Lax' + (secure ? '; Secure' : ''),
+        'Location': '/release/',
+        'Cache-Control': 'no-store'
+      });
+      return res.end();
+    }
+    if (isRead && u.pathname.startsWith('/release/')) {
+      /* icon.png 是登录页也要显示的应用图标，不设登录门槛 */
+      if (!releaseAuthed(req) && u.pathname !== '/release/icon.png') {
+        if (u.pathname === '/release/' || u.pathname === '/release/index.html') return serveReleaseLogin(req, res, 200, '');
+        res.writeHead(303, { Location: '/release/', 'Cache-Control': 'no-store' });
+        return res.end();
+      }
+      const base = REL_DIR;
+      let rel = '';
+      if (u.pathname !== '/release/') {
+        try { rel = decodeURIComponent(u.pathname.slice('/release/'.length)); } catch (e) { return sendJson(res, 400, { ok: false, error: '路径无效' }); }
+      }
+      const file = path.resolve(base, '.' + (rel ? '/' + rel : '/index.html'));
+      if (file !== base && !file.startsWith(base + path.sep)) return sendJson(res, 403, { ok: false, error: 'forbidden' });
+      if (path.basename(file) === 'login.html') return sendJson(res, 404, { ok: false, error: '未找到' });
+      let buf;
+      try { buf = await fs.promises.readFile(file); } catch (e) { return sendJson(res, 404, { ok: false, error: '未找到' }); }
+      const ext = path.extname(file).toLowerCase();
+      if (ext === '.ipa') {
+        return sendStatic(buf, {
+          'Content-Type': 'application/octet-stream',
+          'Content-Disposition': 'attachment; filename="' + path.basename(file).replace(/[^\w.-]/g, '_') + '"',
+          'Cache-Control': 'no-store'
+        });
+      }
+      const type = { '.html': 'text/html; charset=utf-8', '.png': 'image/png', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8' }[ext] || 'application/octet-stream';
+      return sendStatic(buf, { 'Content-Type': type, 'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0' });
+    }
+    return sendJson(res, 404, { ok: false, error: '未找到' });
+  } catch (e) {
+    const code = Number.isInteger(e.code) && e.code >= 400 && e.code < 600 ? e.code : 502;
+    sendJson(res, code, { ok: false, error: e.message || '服务异常' });
+  }
+}
+
+const releaseServer = http.createServer((req, res) => handleRelease(req, res, false));
+
 server.listen(cfg.port, cfg.host, () => {
   const mode = cfg.mock ? '模拟数据' : (cfg.account ? '账号已配置' : '未配置账号');
   console.log(`[niu-proxy] http://${cfg.host}:${cfg.port}/  上游 ${cfg.apiBase}  ${mode}`);
@@ -520,3 +690,22 @@ server.listen(cfg.port, cfg.host, () => {
     if (!cfg.allowOrigin) console.warn('[niu-proxy] 提示：未设置 allowOrigin，跨源页面无法访问');
   }
 });
+releaseServer.listen(cfg.releasePort, cfg.releaseHost, () => {
+  console.log(`[niu-proxy] 发布页${cfg.behindProxy ? '后端(nginx 反代)' : ''} http://${cfg.releaseHost}:${cfg.releasePort}/release/`);
+});
+releaseServer.on('error', e => console.error(`[niu-proxy] 发布页端口 ${cfg.releasePort} 监听失败：${e.message}`));
+
+ensureHttps();
+/* 每 10 秒看一眼证书文件：acme.sh 续签写新文件后自动生效。经 nginx 反代时由 nginx reload 接管 */
+setInterval(() => {
+  if (cfg.behindProxy) return;
+  const before = ssl.mtime;
+  if (!loadCert()) return;
+  if (!ssl.server) return ensureHttps();
+  if (ssl.mtime !== before) {
+    try {
+      ssl.server.setSecureContext({ key: fs.readFileSync(keyFile()), cert: fs.readFileSync(certFile()) });
+      console.log('[niu-proxy] SSL 证书已更新并生效');
+    } catch (e) { console.error('[niu-proxy] SSL 证书重载失败：' + e.message); }
+  }
+}, 10000).unref();

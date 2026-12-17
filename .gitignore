@@ -4,4 +4,8 @@ node_modules/
 CREDENTIALS.md
 cloud.conf
 server/config.json
+server/nginx*.conf
+release/
+backup/
+*.ipa
 *.log

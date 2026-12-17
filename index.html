@@ -11,9 +11,6 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon.png">
 <title>骑迹码表 · GPS 骑行仪表</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
 :root{
   --text:#f4f6fb;
@@ -27,10 +24,10 @@
   --violet:#a855f7;
   --glass:rgba(18,22,32,.58);
   --glassline:rgba(255,255,255,.13);
-  --digit:'Orbitron','Segoe UI',monospace;
-  /* 主车速数字：Orbitron 的 0 带斜杠，静止时和图标几乎一样，看不出是数字；改用带圆角的系统字体，0 是干净的 */
+  /* 数字与界面文字都用系统字体，不再自带字体文件 */
   --num:ui-rounded,'SF Pro Rounded','Segoe UI',system-ui,-apple-system,'Helvetica Neue',Arial,sans-serif;
-  --sans:'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif;
+  --digit:var(--num);
+  --sans:-apple-system,BlinkMacSystemFont,'SF Pro Text','PingFang SC','Microsoft YaHei','Noto Sans SC',sans-serif;
   /* 刘海 / 灵动岛 / home 条安全区：单独成变量，方便统一叠加到各容器内边距 */
   --sat:env(safe-area-inset-top,0px);
   --sab:env(safe-area-inset-bottom,0px);
@@ -291,8 +288,8 @@ body.noglow #edge{opacity:0}
 #dockEdit select{flex:0 0 auto;width:86px}
 input.dockname{flex:0 0 auto;width:74px;min-width:0}
 input.docktarget{flex:0 0 auto;width:150px;min-width:0}
-/* 底部导航与地图引擎标签暂时隐藏 */
-.dock,#dockEdit,#engChip{display:none}
+/* 底部导航暂时隐藏 */
+.dock,#dockEdit{display:none}
 
 /* 天气 */
 .wx{
@@ -311,15 +308,10 @@ input.docktarget{flex:0 0 auto;width:150px;min-width:0}
 .mapcard{position:relative;flex:0 0 auto;height:clamp(220px,44vh,360px);display:flex;flex-direction:column;overflow:hidden;cursor:pointer;transition:border-color .2s, box-shadow .2s}
 .mapcard:hover{border-color:var(--blue);box-shadow:0 0 20px rgba(59,157,255,.4)}
 .mapbody{position:relative;flex:1 1 auto;min-height:0;overflow:hidden}
-#map,.fallbackmap{position:absolute;inset:0;background:#121620}
-#map{z-index:1}
-.leaflet-container{background:#121620;font-family:var(--sans);cursor:pointer}
-.leaflet-tile{filter:invert(1) hue-rotate(180deg) brightness(.84) contrast(.92) saturate(.65)}
-#map.light .leaflet-tile{filter:none}
-#map.light{background:#e8e4dc}
-.leaflet-control-attribution{background:rgba(11,13,20,.65)!important;color:#7b8698!important;font-size:8px!important}
-.leaflet-control-attribution a{color:#93a0b5!important}
-#map.light .leaflet-control-attribution{background:rgba(255,255,255,.7)!important;color:#777!important}
+#map{position:absolute;inset:0;z-index:1;background:#121620}
+/* iOS 上高德 2.0 的 amap://styles/dark 不生效：暗夜改用滤镜压暗瓦片层，标记与车辆图标是 DOM，不受影响。
+   class 挂在 <html> 上：高德初始化会重写 #map 的 className，挂在 #map 上会被冲掉 */
+html.mapdark #map canvas,html.mapdark #map .amap-layers img{filter:invert(1) hue-rotate(180deg) brightness(.84) contrast(.92) saturate(.65)}
 .bikeicon{filter:drop-shadow(0 0 8px rgba(34,211,238,.9))}
 .vehicon{filter:drop-shadow(0 0 8px rgba(255,45,120,.9))}
 .mchip{
@@ -328,7 +320,6 @@ input.docktarget{flex:0 0 auto;width:150px;min-width:0}
   padding:4px 10px;border-radius:20px;backdrop-filter:blur(8px);white-space:nowrap;
 }
 .mchip.tl{left:10px;top:10px;display:flex;align-items:center;gap:6px}
-.mchip.bl{left:10px;bottom:10px;color:var(--dim)}
 .livedot{width:7px;height:7px;border-radius:50%;background:var(--cyan);box-shadow:0 0 8px var(--cyan);animation:pulse 1.6s infinite}
 @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(.75)}}
 
@@ -1087,7 +1078,7 @@ body[data-skin^="ios27"] .topbar{
 }
 body[data-skin^="ios27"] .tleft,body[data-skin^="ios27"] .tblock,body[data-skin^="ios27"] .sigs{display:contents}
 body[data-skin^="ios27"] .topbar .cap{pointer-events:auto}
-body[data-skin^="ios27"] .tbinfo{order:1;display:flex;align-items:center;gap:8px;padding:0 14px;min-height:44px}
+body[data-skin^="ios27"] .tbinfo{order:1;display:flex;align-items:center;gap:8px;padding:0 14px;min-height:46px}
 body[data-skin^="ios27"] .clock{font-family:var(--sans);font-weight:600;font-size:17px;letter-spacing:-.2px;line-height:1.2;color:var(--lbl);text-shadow:var(--gl-ts);font-variant-numeric:tabular-nums}
 body[data-skin^="ios27"] .date{font-size:13px;letter-spacing:0;color:var(--lbl2);margin:0;text-shadow:var(--gl-ts);white-space:nowrap}
 body[data-skin^="ios27"] .rothint{display:none}
@@ -1096,11 +1087,11 @@ body[data-skin^="ios27"] .pagedots button{width:auto;height:44px;padding:0 16px;
 body[data-skin^="ios27"] .pagedots button::before{display:none}
 body[data-skin^="ios27"] .pagedots button i{display:inline;font-style:normal;border:0;padding:0}
 body[data-skin^="ios27"] .pagedots button.sel{color:var(--lbl);background:var(--fill2);box-shadow:0 1px 2px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.16)}
-body[data-skin^="ios27"] .vstat{order:3;padding:0 12px;gap:10px;min-height:44px}
+body[data-skin^="ios27"] .vstat{order:3;padding:0 12px;gap:10px;min-height:46px}
 body[data-skin^="ios27"] .vs{color:var(--lbl3)}
 body[data-skin^="ios27"] .vs[data-on="1"]{color:var(--lbl)}
 body[data-skin^="ios27"] .vs svg{width:20px;height:20px}
-body[data-skin^="ios27"] .siggrp{order:4;height:auto;min-height:44px;padding:0 12px;gap:10px}
+body[data-skin^="ios27"] .siggrp{order:4;height:auto;min-height:46px;padding:0 12px;gap:10px}
 body[data-skin^="ios27"] .siggrp em,body[data-skin^="ios27"] .siggrp.veh em,body[data-skin^="ios27"] .siggrp.dev em{padding:0;background:none;color:var(--lbl2)}
 body[data-skin^="ios27"] .sig{color:var(--lbl2)}
 body[data-skin^="ios27"] .sig.off{color:var(--lbl3)}
@@ -1124,16 +1115,40 @@ body[data-skin^="ios27"] .sig svg{width:20px;height:20px}
     display:block;flex:0 0 100%;height:0;margin:0;padding:0;border:0;overflow:hidden;
     font-size:0;line-height:0;visibility:hidden;order:3;
   }
-  html:not(.rot90):not(.rot270) body[data-skin^="ios27"] .vstat{grid-area:auto;justify-self:auto;order:4;margin-top:8px;padding:0 8px;gap:6px;border-radius:999px;min-height:44px}
+  html:not(.rot90):not(.rot270) body[data-skin^="ios27"] .vstat{grid-area:auto;justify-self:auto;order:4;margin-top:8px;padding:0 8px;gap:6px;border-radius:999px;min-height:46px}
   html:not(.rot90):not(.rot270) body[data-skin^="ios27"] .vs{width:20px;height:20px}
   html:not(.rot90):not(.rot270) body[data-skin^="ios27"] .vs svg{width:18px;height:18px}
   html:not(.rot90):not(.rot270) body[data-skin^="ios27"] .sigs{grid-area:auto;flex-wrap:nowrap;gap:6px;justify-content:flex-start;justify-self:auto}
-  html:not(.rot90):not(.rot270) body[data-skin^="ios27"] .siggrp{grid-area:auto;justify-self:auto;order:5;margin-top:8px;height:44px;gap:6px;padding:0 8px;border-radius:999px}
+  html:not(.rot90):not(.rot270) body[data-skin^="ios27"] .siggrp{grid-area:auto;justify-self:auto;order:5;margin-top:8px;height:46px;gap:6px;padding:0 8px;border-radius:999px}
   html:not(.rot90):not(.rot270) body[data-skin^="ios27"] .siggrp em{height:auto;padding:0;border-radius:0}
   html:not(.rot90):not(.rot270) body[data-skin^="ios27"] .siggrp em svg{width:18px;height:18px}
   html:not(.rot90):not(.rot270) body[data-skin^="ios27"] .sig svg{width:18px;height:18px}
   html:not(.rot90):not(.rot270) body[data-skin^="ios27"] #devSigs{margin-left:auto}
 }
+/* 系统状态栏可见时：时间、日期、蜂窝、Wi-Fi、电池都交给系统状态栏，
+   页面不再画时钟/日期胶囊和手机信号胶囊，只剩 页签 / 车辆状态 / 车辆信号 三枚胶囊：
+   合成一行，页签靠左、状态组靠右；窄屏放不下时自然换行 */
+html[data-sb="1"] body[data-skin^="ios27"] .tbinfo,
+html[data-sb="1"] body[data-skin^="ios27"] #devSigs{display:none}
+html:not(.rot90):not(.rot270)[data-sb="1"] body[data-skin^="ios27"] .rothint{display:none}
+html:not(.rot90):not(.rot270)[data-sb="1"] body[data-skin^="ios27"] .pagedots{margin:0}
+html:not(.rot90):not(.rot270)[data-sb="1"] body[data-skin^="ios27"] .vstat,
+html:not(.rot90):not(.rot270)[data-sb="1"] body[data-skin^="ios27"] .siggrp{margin-top:0}
+@media (min-width:370px){
+  html:not(.rot90):not(.rot270)[data-sb="1"] body[data-skin^="ios27"] .vstat{margin-left:auto}
+}
+/* 窄屏一行放不下：页签单独一行，车辆状态 + 车辆信号成组放第二行 */
+@media (max-width:369px){
+  html:not(.rot90):not(.rot270)[data-sb="1"] body[data-skin^="ios27"] .rothint{
+    display:block;flex:0 0 100%;height:0;margin:0;padding:0;border:0;overflow:hidden;
+    font-size:0;line-height:0;visibility:hidden;
+  }
+  html:not(.rot90):not(.rot270)[data-sb="1"] body[data-skin^="ios27"] .vstat,
+  html:not(.rot90):not(.rot270)[data-sb="1"] body[data-skin^="ios27"] .siggrp{margin-top:8px}
+}
+/* 380 以下老皮肤的粉/青高亮不属于 ios27 的玻璃胶囊，顶栏信号胶囊保持统一玻璃面 */
+body[data-skin^="ios27"] .topbar .siggrp.veh,
+body[data-skin^="ios27"] .topbar .siggrp.dev{background:var(--gl-fill) padding-box,var(--gl-rim) border-box;box-shadow:var(--gl-in)}
 :is(html.rot90,html.rot270) body[data-skin^="ios27"] .topbar{
   padding-left:max(44px,calc(12px + var(--sal)));padding-right:max(44px,calc(12px + var(--sar)));
 }
@@ -1332,6 +1347,7 @@ try{
 <body class="hidebar" data-home="ring" data-skin="ios27a">
 <script>
 try{const g=localStorage.getItem('ytdash.glass');if(g==='clear'||g==='tint')document.body.dataset.glass=g;}catch(e){}
+try{if(localStorage.getItem('ytdash.statusbar')==='1')document.documentElement.dataset.sb='1';}catch(e){}
 document.body.dataset.page='1';
 </script>
 
@@ -1421,9 +1437,7 @@ document.body.dataset.page='1';
   <section class="card mapcard" id="miniWrap" title="点按打开高德地图 APP">
     <div class="mapbody">
       <div id="map"></div>
-      <canvas class="fallbackmap" id="fallbackMap" style="display:none"></canvas>
       <span class="mchip tl"><span class="livedot"></span>实时预览</span>
-      <span class="mchip bl" id="engChip">高德地图</span>
     </div>
   </section>
 
@@ -1729,13 +1743,11 @@ document.body.dataset.page='1';
 <div id="edge" aria-hidden="true"><i class="soft"><b></b></i><i class="core"><b></b></i></div>
 <div id="verTag" aria-hidden="true"></div>
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 'use strict';
-/* ====== 高德开放平台密钥：填入后自动启用高德 JS SDK 地图 ======
+/* ====== 高德开放平台密钥 ======
    AMAP_KEY      Web端(JS API) Key，在 lbs.amap.com 控制台创建
-   AMAP_SECURITY 安全密钥 securityJsCode
-   留空则使用免 Key 的高德瓦片地图 */
+   AMAP_SECURITY 安全密钥 securityJsCode */
 const AMAP_KEY='';
 const AMAP_SECURITY='';
 
@@ -1748,7 +1760,7 @@ const CLOUD_KEY='';
 const CLOUD_COORD='gcj';
 
 /* ====== 版本号：每次发布页面时递增，左下角常驻显示 ====== */
-const VERSION='2.38';
+const VERSION='2.44';
 
 const $ = id => document.getElementById(id);
 $('verTag').textContent='v'+VERSION;
@@ -1757,7 +1769,7 @@ const state = {
   source:'demo', demoTarget:42, unit:'kmh', mapStyle:'dark',
   speed:0, heading:0, pos:null,
   trip:0, rideSec:0, maxSpd:0,
-  demoDist:0, vehG:null,
+  demoDist:0,
   anchor:null,   /* 最近一次真实定位 {lat,lng,ts,cap}：显示位置在两次定位之间按车速往前推 */
   gps:{watch:null, fix:null, prev:null, acc:null, target:0, lastTs:0}
 };
@@ -1918,7 +1930,7 @@ const noteStart=e=>{gStart=e.target;};
 document.addEventListener('pointerdown',noteStart,{capture:true,passive:true});
 document.addEventListener('touchstart',noteStart,{capture:true,passive:true});
 function mapTap(x,y,target){
-  if(target.closest('.leaflet-control-attribution,.amap-copyright'))return;
+  if(target.closest('.amap-copyright'))return;
   if(gStart&&!gStart.closest('#miniWrap'))return;
   if(overMapCard(x,y))return;
   if(Date.now()-navAt<700)return;   /* touchend 与随后的 click 只算一次 */
@@ -1930,7 +1942,7 @@ $('miniWrap').addEventListener('click',e=>mapTap(e.clientX,e.clientY,e.target));
 let mtX=0,mtY=0,mtT=0,mtOk=false;
 $('miniWrap').addEventListener('touchstart',e=>{
   const t=e.changedTouches[0];mtX=t.clientX;mtY=t.clientY;mtT=Date.now();
-  mtOk=!e.target.closest('.leaflet-control-attribution,.amap-copyright');
+  mtOk=!e.target.closest('.amap-copyright');
 },{passive:true});
 $('miniWrap').addEventListener('touchend',e=>{
   if(!mtOk)return;
@@ -1939,9 +1951,8 @@ $('miniWrap').addEventListener('touchend',e=>{
   mapTap(t.clientX,t.clientY,e.target);
 },{passive:true});
 
-/* ---------- 地图引擎：高德 JS SDK → 高德瓦片 → 离线示意 ---------- */
-let eng=null,fallback=false,fbCtx=null,tileErrs=0;
-const fbCanvas=$('fallbackMap');
+/* ---------- 地图：高德 JS SDK ---------- */
+let eng=null;
 const bikeEl=document.createElement('div');
 bikeEl.className='bikeicon';
 bikeEl.innerHTML=bikeSVG(0);
@@ -1984,11 +1995,14 @@ function loadAMapSDK(cb){
   setTimeout(()=>fin(new Error('SDK 加载超时')),8000);
 }
 
+/* iOS上高德 2.0 的 amap://styles/dark 不生效：暗夜改走 CSS 滤镜 */
+const AOS_DARK_FILTER=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+
 function amapEngine(){
   const g0=gcj(state.pos);
   const m=new AMap.Map('map',{
     viewMode:'2D',zoom:15,center:ll(g0),
-    mapStyle:state.mapStyle==='light'?'amap://styles/normal':'amap://styles/dark',
+    mapStyle:(AOS_DARK_FILTER||state.mapStyle==='light')?'amap://styles/normal':'amap://styles/dark',
     dragEnable:false,zoomEnable:false,doubleClickZoom:false,scrollWheel:false,
     touchZoom:false,keyboardEnable:false,jogEnable:false,showIndoorMap:false,
     buildingAnimation:false,resizeEnable:true
@@ -2001,7 +2015,7 @@ function amapEngine(){
   m.add(marker);
   let acc=null,veh=null;
   return {
-    kind:'amap',label:'高德 SDK',
+    kind:'amap',
     setPos(g,deg){
       marker.setPosition(ll(g));rotateBike(bikeEl,deg);
       const f=focusPt(),s=m.getSize&&m.getSize();
@@ -2023,119 +2037,49 @@ function amapEngine(){
       else veh.setPosition(ll(g));
     },
     clearAcc(){if(acc){m.remove(acc);acc=null;}},
-    setStyle(s){m.setMapStyle(s==='light'?'amap://styles/normal':'amap://styles/dark');setTimeout(att,400);},
+    setStyle(s){
+      const dark=s!=='light';
+      if(AOS_DARK_FILTER)document.documentElement.classList.toggle('mapdark',dark);
+      else m.setMapStyle(dark?'amap://styles/dark':'amap://styles/normal');
+      setTimeout(att,400);
+    },
     resize(){if(m.resize)m.resize();else if(m.setSize){const r=$('map').getBoundingClientRect();m.setSize(r.width,r.height);}setTimeout(att,200);}
   };
 }
 
-function leafletEngine(){
-  const m=L.map('map',{
-    zoomControl:false,attributionControl:true,dragging:false,scrollWheelZoom:false,
-    doubleClickZoom:false,touchZoom:false,boxZoom:false,keyboard:false,zoomSnap:.5
-  }).setView(gcj({lat:31.2185,lng:121.562}),15);
-  const tiles=L.tileLayer('https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}',{
-    subdomains:'1234',attribution:'&copy; 高德地图',maxZoom:18
-  });
-  tiles.on('tileerror',()=>{if(++tileErrs>10&&eng&&eng.kind==='leaflet'){eng=canvasEngine();syncEngine();}});
-  tiles.addTo(m);
-  const marker=L.marker(gcj(state.pos),{icon:L.divIcon({className:'bikeicon',html:bikeSVG(0),iconSize:[36,36],iconAnchor:[18,18]}),zIndexOffset:900,interactive:false}).addTo(m);
-  let acc=null,veh=null;
-  return {
-    kind:'leaflet',label:AMAP_KEY?'高德瓦片':'高德瓦片 · 未填 Key',
-    setPos(g,deg){
-      marker.setLatLng(g);rotateBike(marker.getElement(),deg);
-      const f=focusPt(),s=m.getSize();
-      if(!f){m.setView(g,m.getZoom(),{animate:false});return;}
-      const a=m.latLngToContainerPoint(g),e=m.latLngToContainerPoint([g[0],g[1]+0.1]),n=m.latLngToContainerPoint([g[0]+0.1,g[1]]);
-      const kx=(e.x-a.x)/0.1,ky=(n.y-a.y)/0.1;
-      if(!kx||!ky){m.setView(g,m.getZoom(),{animate:false});return;}
-      m.setView([g[0]+(s.x/2-f.x)/kx,g[1]+(s.y/2-f.y)/ky],m.getZoom(),{animate:false});
-    },
-    setAcc(g,r){
-      if(!acc)acc=L.circle(g,{radius:r,color:'#22d3ee',weight:1,opacity:.5,fillColor:'#22d3ee',fillOpacity:.07,interactive:false}).addTo(m);
-      else{acc.setLatLng(g);acc.setRadius(r);}
-    },
-    setVeh(g){
-      if(!g){if(veh){m.removeLayer(veh);veh=null;}return;}
-      if(!veh)veh=L.marker(g,{icon:L.divIcon({className:'vehicon',html:vehSVG(),iconSize:[30,30],iconAnchor:[15,15]}),zIndexOffset:800,interactive:false}).addTo(m);
-      else veh.setLatLng(g);
-    },
-    clearAcc(){if(acc){m.removeLayer(acc);acc=null;}},
-    setStyle(s){$('map').classList.toggle('light',s==='light');},
-    resize(){m.invalidateSize();}
-  };
-}
-
-function canvasEngine(){
-  fallback=true;
-  $('map').style.display='none';
-  fbCanvas.style.display='block';
-  fbCtx=fbCanvas.getContext('2d');
-  resizeFallback();
-  return {
-    kind:'canvas',label:'离线示意',
-    setPos(){},setAcc(){},clearAcc(){},
-    setVeh(g){state.vehG=g?{lat:g[0],lng:g[1]}:null;drawFallback();},
-    setStyle(){drawFallback();},resize(){resizeFallback();}
-  };
-}
-function resizeFallback(){
-  if(!fallback)return;
-  const r=fbCanvas.getBoundingClientRect();
-  fbCanvas.width=Math.max(50,r.width*devicePixelRatio);
-  fbCanvas.height=Math.max(50,r.height*devicePixelRatio);
-}
-function drawFallback(){
-  if(!fallback||!fbCtx)return;
-  const w=fbCanvas.width,h=fbCanvas.height,ctx=fbCtx,g=gcj(state.pos||routePoint(0));
-  ctx.clearRect(0,0,w,h);
-  ctx.fillStyle=state.mapStyle==='dark'?'#121620':'#e8e4dc';ctx.fillRect(0,0,w,h);
-  const scale=Math.min(w,h)/0.016;
-  const px=(lat,lng)=>[w/2+(lng-g[1])*scale*Math.cos(g[0]*Math.PI/180),h/2-(lat-g[0])*scale];
-  ctx.strokeStyle=state.mapStyle==='dark'?'rgba(168,85,247,.12)':'rgba(120,100,140,.18)';
-  ctx.lineWidth=1*devicePixelRatio;
-  const step=0.0022;
-  for(let la=31.205;la<31.232;la+=step){const[a,b]=px(la,121.54),[c,d]=px(la,121.585);ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(c,d);ctx.stroke();}
-  for(let lo=121.540;lo<121.586;lo+=step){const[a,b]=px(31.205,lo),[c,d]=px(31.232,lo);ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(c,d);ctx.stroke();}
-  const[bx,by]=px(g[0],g[1]);
-  ctx.save();ctx.translate(bx,by);ctx.rotate(state.heading*Math.PI/180);
-  ctx.fillStyle='rgba(34,211,238,.2)';ctx.beginPath();ctx.arc(0,0,14*devicePixelRatio,0,7);ctx.fill();
-  ctx.fillStyle='#22d3ee';ctx.beginPath();
-  ctx.moveTo(0,-11*devicePixelRatio);ctx.lineTo(7*devicePixelRatio,9*devicePixelRatio);ctx.lineTo(0,4*devicePixelRatio);ctx.lineTo(-7*devicePixelRatio,9*devicePixelRatio);
-  ctx.closePath();ctx.fill();ctx.restore();
-  if(state.vehG){
-    const[vx,vy]=px(state.vehG.lat,state.vehG.lng);
-    ctx.fillStyle='rgba(255,45,120,.22)';ctx.beginPath();ctx.arc(vx,vy,13*devicePixelRatio,0,7);ctx.fill();
-    ctx.fillStyle='#ff2d78';ctx.beginPath();ctx.arc(vx,vy,6*devicePixelRatio,0,7);ctx.fill();
-  }
-}
 function syncEngine(){
   if(!eng)return;
-  $('engChip').textContent=eng.label;
   document.documentElement.dataset.map=state.mapStyle;
   eng.setStyle(state.mapStyle);
+  setTimeout(()=>mapDiag('sync'),1500);
   if(state.pos)eng.setPos(gcj(state.pos),state.heading);
   if(state.source==='gps'&&state.gps.fix)eng.setAcc(gcj(state.gps.fix),state.gps.acc||20);
   if(cloud.data&&cloud.data.lat!==null&&cloud.data.lng!==null)eng.setVeh(cloudGcj(cloud.data));
   setTimeout(()=>{if(eng){eng.resize();recenter();}},250);
 }
+/* 暗夜自检：iOS 上要靠滤镜压暗瓦片层，若切到暗夜后瓦片上没有任何滤镜，就把渲染层的实际状态回报给中转
+   ；正常时不发请求 */
+function mapDiag(tag){
+  try{
+    const m=$('map');if(!m||!cloudBase())return;
+    if(!AOS_DARK_FILTER||state.mapStyle==='light')return;
+    const tile=m.querySelector('.amap-layers canvas,.amap-layers img');
+    const f=tile?getComputedStyle(tile).filter:'none';
+    if(f&&f!=='none')return;
+    const q=new URLSearchParams({v:VERSION,t:tag,st:state.mapStyle,
+      cls:(m.className||'').trim().replace(/\s+/g,'.'),root:(document.documentElement.className||'').trim().replace(/\s+/g,'.'),
+      cv:m.querySelectorAll('canvas').length,img:m.querySelectorAll('img').length,
+      lay:m.querySelectorAll('.amap-layers').length,ifr:m.querySelectorAll('iframe').length,f:f.slice(0,60)});
+    fetch(cloudBase()+'/__diag?'+q.toString(),{mode:'no-cors',cache:'no-store'}).catch(()=>{});
+  }catch(e){}
+}
 function initMap(){
   state.pos=routePoint(0);
-  if(AMAP_KEY){
-    $('engChip').textContent='高德 SDK 加载中…';
-    loadAMapSDK(err=>{
-      if(!err){try{eng=amapEngine();}catch(e){eng=null;}}
-      if(!eng){
-        toast('高德 SDK 不可用,已回退免 Key 瓦片','warn');
-        try{eng=leafletEngine();}catch(e){eng=canvasEngine();}
-      }
-      syncEngine();
-    });
-    return;
-  }
-  try{eng=typeof L==='undefined'?canvasEngine():leafletEngine();}
-  catch(e){eng=canvasEngine();}
-  syncEngine();
+  loadAMapSDK(err=>{
+    if(!err){try{eng=amapEngine();}catch(e){eng=null;}}
+    if(!eng)toast('高德地图加载失败','warn');
+    syncEngine();
+  });
 }
 window.addEventListener('resize',()=>{if(eng){eng.resize();recenter();}});
 
@@ -2248,6 +2192,7 @@ $('styleSeg').addEventListener('click',e=>{
   document.documentElement.dataset.map=state.mapStyle;
   document.querySelectorAll('#styleSeg button').forEach(x=>x.classList.toggle('sel',x===b));
   if(eng)eng.setStyle(state.mapStyle);
+  setTimeout(()=>mapDiag('style'),1500);
   try{localStorage.setItem('ytdash.mapstyle',state.mapStyle);}catch(e){}
 });
 try{const ms=localStorage.getItem('ytdash.mapstyle');if(ms==='light'||ms==='dark'){state.mapStyle=ms;document.querySelectorAll('#styleSeg button').forEach(x=>x.classList.toggle('sel',x.dataset.s===ms));}}catch(e){}
@@ -3455,7 +3400,6 @@ function loop(now){
 
   domTimer+=dt;
   if(domTimer>=.12){domTimer=0;updateDOM();}
-  if(fallback)drawFallback();
   if(!document.hidden)requestAnimationFrame(loop);
 }
 setInterval(()=>{if(document.hidden)loop(performance.now());},100);
